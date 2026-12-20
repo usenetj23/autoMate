@@ -1,0 +1,8 @@
+"NSCalendarsFullAccessUsageDescription" = "autoMate reads calendar events to run your rules during meetings.";
+"NSPhotoLibraryAddUsageDescription" = "autoMate adds files chosen by your file rules to Photos (the “import into Photos” action).";
+"NSPhotoLibraryUsageDescription" = "autoMate finds albums by name to add files from your file rules to them (the “import into Photos” action).";
+"NSBluetoothAlwaysUsageDescription" = "autoMate reads which Bluetooth devices are connected and, when a trigger needs it, scans for devices nearby to run your rules.";
+"NSLocationUsageDescription" = "autoMate uses your location to work out sunrise and sunset, to read the name of the Wi-Fi network, and for “Place” triggers (entering and leaving an area you choose).";
+"NSLocationWhenInUseUsageDescription" = "autoMate uses your location to work out sunrise and sunset, to read the name of the Wi-Fi network, and for “Place” triggers (entering and leaving an area you choose).";
+"NSFocusStatusUsageDescription" = "autoMate checks whether a Focus is on to run your triggers.";
+"NSAppleEventsUsageDescription" = "autoMate runs the AppleScript scripts saved in your rules.";

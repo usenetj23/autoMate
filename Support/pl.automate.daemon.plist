@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Szablon LaunchAgenta.
+     1. Zbuduj pakiet (Support/build-app.sh; domyślnie /Applications/autoMate.app) i raz uruchom: open -W -n autoMate.app --args --notify-test (zezwól na powiadomienia).
+     2. Skopiuj ten plik do ~/Library/LaunchAgents/ i zamień TWOJ_LOGIN (launchd nie rozwija ~) w ścieżkach, w tym do pliku wykonywalnego WEWNĄTRZ pakietu (autoMate.app/Contents/MacOS/automate).
+     3. Załaduj: launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/pl.automate.daemon.plist -->
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>pl.automate.daemon</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Applications/autoMate.app/Contents/MacOS/automate</string>
+    </array>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key>
+    <!-- Tylko po awarii (sygnał). Błąd konfiguracji (kod 65/66) nie wpada w pętlę restartów co kilka sekund. -->
+    <dict><key>Crashed</key><true/></dict>
+    <key>ProcessType</key><string>Interactive</string>
+    <key>StandardErrorPath</key><string>/Users/TWOJ_LOGIN/Library/Logs/autoMate.log</string>
+</dict>
+</plist>

@@ -1,0 +1,8 @@
+"NSCalendarsFullAccessUsageDescription" = "autoMate odczytuje wydarzenia kalendarza, żeby uruchamiać reguły w trakcie spotkań.";
+"NSPhotoLibraryAddUsageDescription" = "autoMate dodaje do Zdjęć pliki wskazane przez reguły plikowe (akcja „importuj do Zdjęć”).";
+"NSPhotoLibraryUsageDescription" = "autoMate wyszukuje albumy po nazwie, żeby dodać do nich pliki z reguł plikowych (akcja „importuj do Zdjęć”).";
+"NSBluetoothAlwaysUsageDescription" = "autoMate odczytuje, które urządzenia Bluetooth są połączone, i na żądanie wyzwalacza skanuje urządzenia w pobliżu, by uruchamiać reguły.";
+"NSLocationUsageDescription" = "autoMate używa lokalizacji do wyznaczania wschodu i zachodu słońca, do odczytu nazwy sieci Wi-Fi oraz do wyzwalaczy „Miejsce” (wejście do wskazanego obszaru i wyjście z niego).";
+"NSLocationWhenInUseUsageDescription" = "autoMate używa lokalizacji do wyznaczania wschodu i zachodu słońca, do odczytu nazwy sieci Wi-Fi oraz do wyzwalaczy „Miejsce” (wejście do wskazanego obszaru i wyjście z niego).";
+"NSFocusStatusUsageDescription" = "autoMate sprawdza, czy włączony jest tryb skupienia, żeby uruchamiać wyzwalacze.";
+"NSAppleEventsUsageDescription" = "autoMate wykonuje skrypty AppleScript zapisane w Twoich regułach.";

@@ -1,0 +1,23 @@
+.build/
+.swiftpm/
+.DS_Store
+
+# Artefakty budowania SwiftPM (zwykle w --scratch-path poza projektem)
+/out/
+/artifacts/
+/checkouts/
+/repositories/
+/debug
+/manifest.pif
+/workspace-state.json
+/CACHEDIR.TAG
+/.buildSystem_debug
+/.lock
+
+# Lokalny stan narzędzi
+/.omc/
+/.graymatter/
+/.claude/
+
+# Cudze eksporty Hazela (zawierają obce dane)
+Tests/AutoMateHazelImportTests/Fixtures/
