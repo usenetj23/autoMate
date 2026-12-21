@@ -266,6 +266,18 @@ private final class FakeWatcher: FolderWatching, @unchecked Sendable {
         #expect(c.classify(path: "/a", flags: file | created, exists: true) == .added)     // utworzony od nowa
     }
 
+    @Test func savingAnExistingDocumentThroughARenameIsAModification() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("seed-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("sub"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data("x".utf8).write(to: dir.appendingPathComponent("sub/raport.txt"))
+        let real = FolderTarget.realPath(dir.path)                                           // FSEvents podaje ścieżki rzeczywiste
+        let c = FolderChangeClassifier()
+        c.seedExisting(in: real)
+        #expect(c.classify(path: real + "/sub/raport.txt", flags: file | renamed, exists: true) == .modified)
+        #expect(c.classify(path: real + "/nowy.txt", flags: file | renamed, exists: true) == .added)
+    }
+
     @Test func renameAwayIsRemovedAndRenameInIsAdded() {
         let c = FolderChangeClassifier()
         #expect(c.classify(path: "/new", flags: file | renamed, exists: true) == .added)

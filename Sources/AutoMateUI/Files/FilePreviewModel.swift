@@ -21,16 +21,17 @@ public final class FilePreviewModel: Identifiable {
     @ObservationIgnored private let service: any FileRulesServing
     @ObservationIgnored private let currentFolder: @MainActor () -> WatchedFolder?
     /// Test jednej reguły: podgląd ocenia tylko tę regułę; „Uruchom teraz” jest wtedy niedostępne.
-    public let ruleID: UUID?
-    public var allowsRun: Bool { ruleID == nil }
+    /// Testowana reguła (szkic z formularza albo zapisana); `nil` = podgląd całego folderu.
+    public let rule: FileRule?
+    public var allowsRun: Bool { rule == nil }
     @ObservationIgnored private var generation = 0
 
     /// `currentFolder` zwraca **aktualny** stan folderu: tryb podglądu mógł się zmienić po utworzeniu modelu, a pytanie o potwierdzenie
     /// musi dotyczyć stanu z chwili kliknięcia, nie migawki.
     public init(
-        folder: WatchedFolder, service: any FileRulesServing, ruleID: UUID? = nil, currentFolder: @escaping @MainActor () -> WatchedFolder? = { nil }
+        folder: WatchedFolder, service: any FileRulesServing, rule: FileRule? = nil, currentFolder: @escaping @MainActor () -> WatchedFolder? = { nil }
     ) {
-        self.ruleID = ruleID
+        self.rule = rule
         self.folder = folder
         self.service = service
         self.currentFolder = currentFolder
@@ -45,7 +46,7 @@ public final class FilePreviewModel: Identifiable {
         let mine = generation
         isLoading = true
         let results: [RuleRunResult]
-        if let ruleID { results = await service.planRule(folderID: folder.id, ruleID: ruleID) } else { results = await service.plan(folderID: folder.id) }
+        if let rule { results = await service.planRule(folderID: folder.id, rule: rule) } else { results = await service.plan(folderID: folder.id) }
         guard mine == generation else { return }                              // nowsze żądanie wyprzedziło to
         isLoading = false
         show(results)
@@ -60,8 +61,9 @@ public final class FilePreviewModel: Identifiable {
         if liveFolder.previewOnly { await performRun() } else { isConfirmingRun = true }
     }
 
+    /// Bez sprawdzania `isConfirmingRun`: SwiftUI zamyka alert (→ `cancelRun`) zanim wystartuje `Task` przycisku, więc flaga bywa
+    /// już wyzerowana (jak w `FileRulesModel.confirmExecution`). Woła to tylko przycisk „Uruchom” alertu.
     public func confirmRun() async {
-        guard isConfirmingRun else { return }
         isConfirmingRun = false
         await performRun()
     }

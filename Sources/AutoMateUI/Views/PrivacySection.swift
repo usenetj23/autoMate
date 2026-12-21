@@ -1,3 +1,4 @@
+import AutoMateCore
 import AutoMateFiles
 import SwiftUI
 
@@ -11,6 +12,7 @@ struct PrivacySection: View {
             Toggle("Nazwy miejsc zdjęć (miasto, region, kraj)", isOn: Binding(
                 get: { geocoding },
                 set: { on in if on { confirming = true } else { geocoding = false } }))
+                .infoTip(L("Zamienia współrzędne GPS zdjęć na nazwę miejscowości, regionu i kraju dla reguł plikowych. Domyślnie wyłączone; włączenie wymaga potwierdzenia, bo współrzędne trafiają do Apple."))
         } header: {
             Text("Prywatność")
         } footer: {

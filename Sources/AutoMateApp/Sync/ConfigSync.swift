@@ -1,4 +1,6 @@
+import AutoMateCore
 import AutoMateFiles
+import AutoMateRules
 import AutoMateTriggers
 import Foundation
 
@@ -107,9 +109,11 @@ public enum ConfigSync {
         return copy
     }
 
-    /// Tekst reguł plikowych bez wskazanych folderów (to wychodzi do chmury). Nieczytelny plik wraca bez zmian.
-    public static func withoutFolders(_ text: String, ids: Set<UUID>) -> String {
-        guard !ids.isEmpty, var set = try? FileRuleFile.parse(yaml: text) else { return text }
+    /// Tekst reguł plikowych bez wskazanych folderów (to wychodzi do chmury). `nil`, gdy pliku nie da się odczytać, a są foldery
+    /// do pominięcia: wtedy nie wysyłamy go wcale (inaczej foldery „Tylko ten Mac” wyszłyby do chmury razem z resztą).
+    public static func withoutFolders(_ text: String, ids: Set<UUID>) -> String? {
+        guard !ids.isEmpty else { return text }
+        guard var set = try? FileRuleFile.parse(yaml: text) else { return nil }
         set.folders.removeAll { ids.contains($0.id) }
         return FileRuleFile.encode(set)
     }
@@ -149,20 +153,28 @@ public enum ConfigSync {
     }
 
     /// Tekst, który faktycznie ląduje na dysku po przejęciu. Dla reguł plikowych: nowe foldery startują w trybie podglądu, a każda reguła
-    /// z akcją wykonującą kod albo kasującą (skrypt, Skrót, usunięcie z Kosza), która jest nowa albo zmieniona względem lokalnej, wchodzi
-    /// **wyłączona**. Pozostałe pliki bez zmian.
+    /// nowa albo zmieniona względem lokalnej, która robi coś poza zwykłym porządkowaniem plików (`needsReview`), wchodzi **wyłączona**.
+    /// `config.yaml` i `triggers.yaml` nie mają przełącznika reguły: ich kod pokazuje potwierdzenie (`codeSummary` i pełna treść).
     public static func sanitized(_ name: SyncFileName, incoming: String, local: String?, excludedFolders: Set<UUID> = []) throws -> String {
         guard name == .fileRules else { return incoming }
         var set = try FileRuleFile.parse(yaml: incoming)
         let mine = local.flatMap { try? FileRuleFile.parse(yaml: $0) }
         set.folders.removeAll { excludedFolders.contains($0.id) }                       // wyłączone z synchronizacji: nie przejmujemy
+        let localDestinations = Self.destinations(of: mine)
         for folderIndex in set.folders.indices {
             let known = mine?.folders.first { $0.id == set.folders[folderIndex].id }
-            // Nowy folder startuje w podglądzie; znany zachowuje lokalny tryb (podgląd to ustawienie tego Maca, nie część wspólnej konfiguracji).
-            set.folders[folderIndex].previewOnly = known?.previewOnly ?? true
+            // Nowy folder startuje w podglądzie; znany zachowuje lokalny tryb (podgląd to ustawienie tego Maca, nie część wspólnej
+            // konfiguracji). Znany folder pod inną ścieżką też idzie do podglądu: obcy plik nie może skierować aktywnych reguł gdzie indziej.
+            let moved = known.map { !Self.samePath($0.path, set.folders[folderIndex].path) } ?? false
+            set.folders[folderIndex].previewOnly = moved ? true : (known?.previewOnly ?? true)
+            let active = !set.folders[folderIndex].previewOnly
             for ruleIndex in set.folders[folderIndex].rules.indices {
                 let rule = set.folders[folderIndex].rules[ruleIndex]
-                guard rule.actions.contains(where: Self.runsCodeOrDeletes), known?.rules.first(where: { $0.id == rule.id }) != rule else { continue }
+                guard known?.rules.first(where: { $0.id == rule.id }) != rule else { continue }
+                // W aktywnym folderze nowa albo zmieniona reguła z celem, którego ten Mac jeszcze nie używa, czeka na zatwierdzenie
+                // (inaczej obcy plik mógłby od razu kopiować dokumenty do folderu, który czyta ktoś inny).
+                let unknownTarget = active && !Self.destinations(of: rule).isSubset(of: localDestinations)
+                guard Self.needsReview(rule) || unknownTarget else { continue }
                 set.folders[folderIndex].rules[ruleIndex].enabled = false
             }
         }
@@ -171,10 +183,108 @@ public enum ConfigSync {
         return FileRuleFile.encode(set)
     }
 
-    static func runsCodeOrDeletes(_ action: FileAction) -> Bool {
+    /// Co zmieni przejęcie pliku reguł względem lokalnego (do okna potwierdzenia): reguły, które wejdą wyłączone, i foldery, które
+    /// przejdą w podgląd. Liczone na tym samym `sanitized`, które zapisze plik.
+    public static func reviewSummary(_ name: SyncFileName, incoming: String, local: String?, excludedFolders: Set<UUID> = []) -> [String] {
+        guard name == .fileRules, let text = try? sanitized(name, incoming: incoming, local: local, excludedFolders: excludedFolders),
+              let result = try? FileRuleFile.parse(yaml: text), let original = try? FileRuleFile.parse(yaml: incoming) else {
+            return codeSummary(name, incoming)
+        }
+        let mine = local.flatMap { try? FileRuleFile.parse(yaml: $0) }
+        var lines: [String] = []
+        for folder in result.folders {
+            let label = (folder.path as NSString).lastPathComponent
+            if let known = mine?.folders.first(where: { $0.id == folder.id }), !samePath(known.path, folder.path) {
+                lines.append(L("folder „\(known.path)” zmieni ścieżkę na „\(folder.path)”: przejdzie w podgląd"))
+            }
+            let sent = original.folders.first { $0.id == folder.id }
+            for rule in folder.rules where !rule.enabled && sent?.rules.first(where: { $0.id == rule.id })?.enabled == true {
+                let targets = destinations(of: rule).sorted()
+                lines.append(targets.isEmpty
+                    ? L("„\(rule.name)” (\(label)): wejdzie wyłączona")
+                    : L("„\(rule.name)” (\(label)): wejdzie wyłączona, cel: \(targets.joined(separator: ", "))"))
+            }
+        }
+        return lines
+    }
+
+    /// Miejsca, do których reguły zapisują pliki (przeniesienie, kopia, synchronizacja, alias), jako zapisane wzorce.
+    static func destinations(of rule: FileRule) -> Set<String> {
+        Set(rule.actions.compactMap { action -> String? in
+            switch action {
+            case .move(let pattern, _, _), .copy(let pattern, _, _): pattern.raw
+            case .system(.syncTo(let pattern)): pattern.raw
+            case .system(.makeAlias(let pattern)): pattern?.raw
+            default: nil
+            }
+        })
+    }
+
+    private static func destinations(of set: FileRuleSet?) -> Set<String> {
+        Set((set?.folders ?? []).flatMap { $0.rules.flatMap { destinations(of: $0) } })
+    }
+
+    private static func samePath(_ a: String, _ b: String) -> Bool {
+        func normal(_ path: String) -> String { ((path as NSString).expandingTildeInPath as NSString).standardizingPath }
+        return normal(a) == normal(b)
+    }
+
+    /// Reguła z innego Maca wymaga zatwierdzenia, gdy któraś akcja nie jest obojętna albo warunek uruchamia skrypt.
+    static func needsReview(_ rule: FileRule) -> Bool {
+        !rule.actions.allSatisfy(isInert) || rule.conditions.leaves.contains { Self.scriptConditions.contains($0.attribute) }
+    }
+
+    private static let scriptConditions: Set<FileAttribute> = [.passesShell, .passesAppleScript, .passesJavaScript]
+
+    /// **Lista dozwolonych** (nowe rodzaje akcji są domyślnie „do zatwierdzenia”): tylko lokalne porządkowanie bez kasowania — przeniesienie,
+    /// kopia, nazwa, etykiety, tagi, komentarz, archiwum obok pliku, alias, powiadomienie. Kosz, kod (skrypt, Skrót, Automator), otwieranie,
+    /// rozpakowanie, import do Zdjęć/Muzyki/TV i wysyłanie na serwer zawsze czekają na zatwierdzenie.
+    static func isInert(_ action: FileAction) -> Bool {
         switch action {
-        case .runScript, .runShortcut, .deleteFromTrash: true
-        default: false
+        // Cel w chronionym miejscu (LaunchAgents, profile powłoki, ukryte i systemowe foldery) nigdy nie jest obojętny.
+        case .move(let pattern, _, _), .copy(let pattern, _, _), .system(.syncTo(let pattern)):
+            return !DestinationSafety.isProtected(pattern.raw)
+        case .system(.makeAlias(let pattern)):
+            return pattern.map { !DestinationSafety.isProtected($0.raw) } ?? true
+        case .rename(let pattern, _), .sortIntoSubfolder(let pattern):
+            return !DestinationSafety.hasHiddenComponent(pattern.raw)          // np. nazwa „.zshenv” albo podfolder „.config”
+        case .setColorLabel, .addTags, .removeTags: return true
+        case .system(let system):
+            switch system {
+            case .addComment, .setExtensionHidden, .setLocked, .archive, .showInFinder, .pause, .notify, .ignore: return true
+            default: return false
+            }
+        default: return false
+        }
+    }
+
+    /// Co w przejmowanym pliku uruchamia kod albo wysyła dane (do okna potwierdzenia); pusta lista: nic takiego.
+    public static func codeSummary(_ name: SyncFileName, _ text: String) -> [String] {
+        switch name {
+        case .config:
+            guard let configuration = try? Configuration.parse(yaml: text) else { return [] }
+            return configuration.rules.flatMap { rule in (rule.onEnter + rule.onExit).compactMap { describe($0, in: rule.name) } }
+        case .triggers:
+            guard let triggers = try? TriggerFile.parse(yaml: text) else { return [] }
+            return triggers.flatMap { trigger in
+                Set(([trigger.defaultAction] + trigger.eventActions.values.map(Optional.some)).compactMap { $0?.shortcut?.name })
+                    .sorted().map { L("„\(trigger.name)”: Skrót „\($0)”") }
+            }
+        case .fileRules:
+            guard let set = try? FileRuleFile.parse(yaml: text) else { return [] }
+            return set.folders.flatMap { folder in
+                folder.rules.filter(needsReview).map { L("„\($0.name)” (\((folder.path as NSString).lastPathComponent)): wejdzie wyłączona") }
+            }
+        }
+    }
+
+    private static func describe(_ action: ActionSpec, in rule: String) -> String? {
+        switch action {
+        case .appleScript(let source):
+            let firstLine = source.split(separator: "\n").first.map(String.init) ?? ""
+            return L("„\(rule)”: AppleScript: \(firstLine.prefix(80))")
+        case .shortcut(let name, _): return L("„\(rule)”: Skrót „\(name)”")
+        default: return nil
         }
     }
 }
@@ -201,8 +311,10 @@ public enum SyncFolderIO {
         return names.filter { $0.hasSuffix(".json") && !$0.hasPrefix(".") && $0 != "\(me).json" }.compactMap { name in
             let url = dir.appendingPathComponent(name)
             guard let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int, size <= SyncSnapshot.maxFileBytes * 4,
-                  let data = try? Data(contentsOf: url), let snapshot = try? SyncSnapshot.decode(data), snapshot.schema == SyncSnapshot.schema
+                  let data = try? Data(contentsOf: url), var snapshot = try? SyncSnapshot.decode(data), snapshot.schema == SyncSnapshot.schema
             else { return nil }
+            // Plik, który po rozwinięciu aliasów YAML byłby ogromny („bomba aliasów”), nie trafia do żadnego parsera.
+            snapshot.files = snapshot.files.filter { YAMLLimits.isWithinLimits($0.value.text) }
             return snapshot
         }
     }

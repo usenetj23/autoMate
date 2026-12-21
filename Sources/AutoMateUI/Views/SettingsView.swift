@@ -32,6 +32,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Start przy logowaniu", isOn: Binding(
                     get: { model.isLoginEnabled }, set: { model.setLoginEnabled($0) }))
+                    .infoTip(L("Uruchamia autoMate samo po zalogowaniu do macOS, żeby wyzwalacze i reguły plikowe działały bez ręcznego otwierania programu. Włącz, jeśli autoMate ma pracować stale."))
             } footer: {
                 Text("Zmiana działa od następnego logowania i nie wyłącza działającej aplikacji.")
                     .font(.caption)
@@ -43,12 +44,18 @@ struct SettingsView: View {
             Section {
                 Toggle("Ikona w pasku menu", isOn: Binding(
                     get: { model.barIconEnabled }, set: { model.setBarIconEnabled($0) }))
+                    .infoTip(L("Pokazuje ikonę autoMate w pasku menu u góry ekranu; z niej otwierasz okno, wstrzymujesz wyzwalacze i kończysz program. Wyłącz, jeśli wolisz samą ikonę zastępczą albo launcher."))
                 Picker("Ikona zastępcza", selection: Binding(
                     get: { model.chipMode }, set: { model.setChipMode($0) })
                 ) {
                     Text("Automatycznie").tag("auto")
                     Text("Zawsze").tag("always")
                     Text("Nigdy").tag("never")
+                }
+                .infoTip(L("Mała pływająca ikona z tym samym menu co ikona w pasku. Automatycznie: pojawia się tylko wtedy, gdy ikona w pasku jest ukryta; Zawsze: widać ją stale; Nigdy: nie pojawia się."))
+                if !model.barIconEnabled, model.chipMode != "always" {
+                    Label("Bez ikony w pasku i bez stałej ikony zastępczej autoMate działa niewidocznie: okno otworzysz tylko, uruchamiając aplikację z Findera albo launchera.", systemImage: "eye.slash")
+                        .font(.caption).foregroundStyle(.orange)
                 }
             } header: {
                 Text("Pasek menu")
@@ -60,6 +67,7 @@ struct SettingsView: View {
             Section("Diagnostyka") {
                 Toggle("Logowanie diagnostyczne", isOn: Binding(
                     get: { model.verbose }, set: { model.setVerbose($0) }))
+                    .infoTip(L("Zapisuje do pliku logu szczegóły pracy: zmiany stanu, stan źródeł i każdą wykonaną akcję. Włącz na czas szukania problemu, potem wyłącz; zmiana działa od razu, bez ponownego uruchamiania."))
                 LabeledContent("Log") {
                     HStack {
                         Text(model.logPath).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)

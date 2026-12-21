@@ -11,10 +11,13 @@ private final class FakePublisher: IntermezzoPublishing, @unchecked Sendable {
     var onEvent: (@Sendable (String) -> Void)?
     var onRunning: (@Sendable () -> Void)?
     var stopped = false
+    /// Stan wysłany przez Intermezzo dokładnie w chwili instalowania obserwatorów (wyścig startu).
+    var stateDuringObserve: Data?
     func readState() -> Data? { lock.withLock { data } }
     var isRunning: Bool { lock.withLock { running } }
     func observe(onState: @escaping @Sendable (Data?) -> Void, onEvent: @escaping @Sendable (String) -> Void, onRunningChanged: @escaping @Sendable () -> Void) -> @Sendable () -> Void {
         lock.withLock { self.onState = onState; self.onEvent = onEvent; self.onRunning = onRunningChanged }
+        if let early = stateDuringObserve { onState(early) }
         return { [self] in lock.withLock { stopped = true } }
     }
 }
@@ -68,6 +71,33 @@ private func json(timer: String = "running", meeting: Bool = false, vpn: Bool = 
         #expect(out.count == before)
         let snap = await source.snapshot()
         #expect(snap[IntermezzoKeys.breaksSkipped] == .int(2) && snap[IntermezzoKeys.breaksCompleted] == .int(1) && snap[IntermezzoKeys.breaksPostponed] == .int(0))
+    }
+
+    // Przerwa podtrzymuje wybudzenie, ale to nie jest „włączenie czuwania” przez użytkownika (jak w `IntermezzoSource.tick`).
+    @Test func aBreakDoesNotCountAsTurningKeepAwakeOnOrOff() async throws {
+        let fake = FakePublisher(); fake.data = json()
+        let source = IntermezzoPublishedSource(publisher: fake)
+        let out = Collector()
+        try await source.start(emit: { out.add($0) })
+        fake.onState?(json(timer: "onBreak", keepAwake: true))
+        #expect(out.last?[IntermezzoSource.breakKey] == .bool(true) && out.last?[IntermezzoSource.awakeKey] == .bool(false))
+        fake.onState?(json(keepAwake: false))
+        #expect(out.last?[IntermezzoSource.awakeKey] == .bool(false))
+        fake.onState?(json(keepAwake: true))                                                     // użytkownik włącza czuwanie
+        fake.onState?(json(timer: "onBreak", keepAwake: false))
+        #expect(out.last?[IntermezzoSource.awakeKey] == .bool(true))                             // przerwa go nie wyłącza
+    }
+
+    @Test func aStateSentWhileObserversAreInstalledIsNotLost() async throws {
+        let fake = FakePublisher(); fake.data = json(); fake.stateDuringObserve = json(meeting: true)
+        let source = IntermezzoPublishedSource(publisher: fake)
+        try await source.start(emit: { _ in })
+        #expect(await source.snapshot()[IntermezzoKeys.meeting] == .bool(true))
+    }
+
+    @Test func theRunningGateReportsOnlyRealTransitions() {
+        let gate = RunningGate(initial: true)
+        #expect(gate.update(true) == false && gate.update(false) == true && gate.update(false) == false && gate.update(true) == true)
     }
 
     @Test func aStoppedIntermezzoMeansEverythingOffDespiteAStaleFile() async throws {

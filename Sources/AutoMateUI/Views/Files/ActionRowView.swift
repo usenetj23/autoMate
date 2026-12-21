@@ -49,13 +49,17 @@ struct ActionRow: View {
             Picker("Kolor", selection: Binding(get: { label.number }, set: { editor.replaceAction(at: index, .setColorLabel(ColorLabel($0))) })) {
                 ForEach(0...7, id: \.self) { Text(FileRuleTitles.colorLabel($0)).tag($0) }
             }
+            .infoTip(L("Nadaje plikowi kolor etykiety Findera i zastępuje poprzedni kolor. „Brak” usuwa etykietę."))
         case .addTags(let tags):
             TagsField(tags: tags) { editor.replaceAction(at: index, .addTags($0)) }
+                .infoTip(L("Dopisuje tagi Findera do tych, które plik już ma. Wpisz nazwy oddzielone przecinkami, np. Faktury, 2026."))
         case .removeTags(let tags):
             TagsField(tags: tags) { editor.replaceAction(at: index, .removeTags($0)) }
+                .infoTip(L("Zdejmuje z pliku wymienione tagi Findera; pozostałe tagi zostają. Wpisz nazwy oddzielone przecinkami (wielkość liter nie ma znaczenia)."))
         case .unarchive(let destination):
             TextField("Folder docelowy (puste: obok archiwum)", text: Binding(
                 get: { destination?.raw ?? "" }, set: { editor.replaceAction(at: index, .unarchive(destination: $0.isEmpty ? nil : FilePattern($0))) }))
+                .infoTip(L("Rozpakowuje archiwum (np. zip, tar.gz, 7z) do nowego folderu o nazwie archiwum. Puste pole: folder powstaje obok archiwum; możesz też wpisać pełną ścieżkę, np. ~/Rozpakowane. Archiwum zostaje na miejscu."))
         case .open(let target, let front):
             OpenFields(target: target, bringToFront: front) { editor.replaceAction(at: index, .open($0, bringToFront: $1)) }
         case .runShortcut(let name):
@@ -65,14 +69,17 @@ struct ActionRow: View {
             ScriptFields(script: script, note: editor.draft.note) { editor.replaceAction(at: index, .runScript($0)) }
         case .sortIntoSubfolder(let pattern):
             PatternField(L("Podfolder (względem folderu pliku)"), text: Binding(get: { pattern.raw }, set: { editor.replaceAction(at: index, .sortIntoSubfolder(FilePattern($0))) }))
+                .infoTip(L("Wzorzec nazwy podfolderu; kolejne poziomy oddzielaj ukośnikiem. {year}, {month} i {day} to data utworzenia pliku (miesiąc jako 01–12); dla daty dodania użyj {added.year} itd."))
             Text("Plik trafia do podfolderu obok siebie, np. {extension} albo {year}/{month}. Brakujące foldery powstają, a przy kolizji nazwy dostaje numer.")
                 .font(.caption).foregroundStyle(.secondary)
         case .system(let system):
             SystemActionFields(system: system) { editor.replaceAction(at: index, .system($0)) }
         case .importToPhotos(let album):
-            Toggle("Do albumu", isOn: Binding(get: { album != nil }, set: { editor.replaceAction(at: index, .importToPhotos(album: $0 ? "Imported" : nil)) }))
+            Toggle("Do albumu", isOn: Binding(get: { album != nil }, set: { editor.replaceAction(at: index, .importToPhotos(album: $0 ? L("Zaimportowane") : nil)) }))
+                .infoTip(L("Włączone: zdjęcie trafia także do wybranego albumu w Zdjęciach. Wyłączone: tylko do biblioteki."))
             if let album {
                 TextField("Nazwa albumu", text: Binding(get: { album }, set: { editor.replaceAction(at: index, .importToPhotos(album: $0)) }))
+                    .infoTip(L("Nazwa albumu w Zdjęciach. Jeśli takiego albumu nie ma, zostanie utworzony."))
             }
             Text("Plik zostaje na miejscu (do usunięcia dodaj osobną akcję). Wymaga zgody na Zdjęcia.").font(.caption).foregroundStyle(.secondary)
         }
@@ -94,10 +101,14 @@ private struct PathPatternFields: View {
 
     var body: some View {
         PatternField(label, text: Binding(get: { raw }, set: { onChange($0, conflict, options) }))
+            .infoTip(options == nil
+                ? L("Nowa pełna nazwa pliku, razem z rozszerzeniem, np. {year}-{month}-{day} {name}.{extension}. Plik zostaje w tym samym folderze; {counter} wstawia najmniejszy wolny numer.")
+                : L("Pełna ścieżka folderu, np. ~/Documents/Faktury/{year}. Brakujące foldery powstają same; tokeny w nawiasach klamrowych zamieniają się na dane pliku."))
         HStack {
             Picker("Gdy taka nazwa już jest", selection: Binding(get: { conflict }, set: { onChange(raw, $0, options) })) {
                 ForEach(ConflictPolicy.allCases, id: \.self) { Text(FileRuleTitles.conflict($0)).tag($0) }
             }
+            .infoTip(L("Co zrobić, gdy w celu jest już plik o tej nazwie. Domyślnie dopisywany jest numer, jak w Finderze; „pomiń akcję” zostawia plik na miejscu i zapisuje to w historii."))
             if let options {
                 Button { showOptions.toggle() } label: { Label("Opcje", systemImage: "ellipsis.circle") }
                     .controlSize(.small)
@@ -105,10 +116,13 @@ private struct PathPatternFields: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Toggle("Wyrzuć nowy plik, jeśli w celu jest identyczny (duplikat)", isOn: Binding(
                                 get: { options.throwAwayDuplicate }, set: { var o = options; o.throwAwayDuplicate = $0; onChange(raw, conflict, o) }))
+                                .infoTip(L("Gdy w folderze docelowym leży już plik o tej samej treści, przenoszony plik trafia do Kosza zamiast obok niego. Przy kopiowaniu kopia jest wtedy pomijana."))
                             Toggle("Zachowaj folder nadrzędny pliku w celu", isOn: Binding(
                                 get: { options.keepParentFolder }, set: { var o = options; o.keepParentFolder = $0; onChange(raw, conflict, o) }))
+                                .infoTip(L("Plik trafia do podfolderu o nazwie folderu, w którym leżał, np. cel/Skany/plik.pdf zamiast cel/plik.pdf."))
                             Toggle("Zachowaj całą ścieżkę względem obserwowanego folderu", isOn: Binding(
                                 get: { options.keepRelativePath }, set: { var o = options; o.keepRelativePath = $0; onChange(raw, conflict, o) }))
+                                .infoTip(L("W celu odtwarzane są wszystkie podfoldery między obserwowanym folderem a plikiem, np. cel/2026/Skany/plik.pdf. Ma pierwszeństwo przed zachowaniem folderu nadrzędnego."))
                             Text("Wyrzucone pliki trafiają do Kosza (da się je odzyskać). „Zastąp” też odkłada stary plik do Kosza, nic nie jest nadpisywane w miejscu.")
                                 .font(.caption).foregroundStyle(.secondary).frame(maxWidth: 320, alignment: .leading)
                         }
@@ -133,14 +147,53 @@ private struct TagsField: View {
     }
 }
 
-/// Lista zainstalowanych aplikacji i Skrótów (ładowana raz na widok) do wyboru zamiast wpisywania identyfikatorów i nazw.
+/// Lista zainstalowanych aplikacji i Skrótów do wyboru zamiast wpisywania identyfikatorów i nazw. Wspólna dla wszystkich wierszy
+/// i ważna przez minutę: reguła z kilkoma akcjami nie przegląda aplikacji ani nie uruchamia `shortcuts list` za każdy wiersz.
 private enum Choices {
+    struct App: Sendable { let id: String; let name: String }
+
     static func applications() async -> [(id: String, name: String)] {
-        await LiveSystemCatalog().applications().map { ($0.id, $0.name) }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        await cache.applications().map { ($0.id, $0.name) }
     }
 
-    static func shortcuts() async -> [String] {
-        ((try? await LiveSystemCatalog().shortcuts()) ?? []).map(\.name).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    static func shortcuts() async -> [String] { await cache.shortcuts() }
+
+    private static let cache = Cache()
+
+    private actor Cache {
+        static let lifetime: TimeInterval = 60
+        private var apps: (at: Date, list: [App])?
+        private var names: (at: Date, list: [String])?
+        // Trwające ładowanie: wiersze otwarte naraz czekają na nie zamiast zaczynać własne (actor wpuszcza je na `await`).
+        private var loadingApps: Task<[App], Never>?
+        private var loadingNames: Task<[String]?, Never>?
+
+        func applications() async -> [App] {
+            if let apps, Date().timeIntervalSince(apps.at) < Self.lifetime { return apps.list }
+            let task = loadingApps ?? Task {
+                await LiveSystemCatalog().applications().map { App(id: $0.id, name: $0.name) }
+                    .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            }
+            loadingApps = task
+            let list = await task.value
+            loadingApps = nil
+            apps = (Date(), list)
+            return list
+        }
+
+        func shortcuts() async -> [String] {
+            if let names, Date().timeIntervalSince(names.at) < Self.lifetime { return names.list }
+            let task = loadingNames ?? Task {
+                (try? await LiveSystemCatalog().shortcuts())?.map(\.name)
+                    .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+            }
+            loadingNames = task
+            let list = await task.value
+            loadingNames = nil
+            guard let list else { return [] }                         // błąd `shortcuts list` nie zostaje w pamięci na minutę
+            names = (Date(), list)
+            return list
+        }
     }
 }
 
@@ -164,10 +217,12 @@ private struct OpenFields: View {
                 // aplikacja z reguły, której nie ma na liście (np. odinstalowana): nie wolno jej po cichu podmienić
                 if !selection.isEmpty, !apps.contains(where: { $0.id == selection }) { Text("\(selection) (nie znaleziono)").tag(selection) }
             }
+            .infoTip(L("Aplikacja, w której otworzy się plik. „Aplikacja domyślna” to ta, którą macOS otwiera plik po dwukliku."))
             Button { showOptions.toggle() } label: { Label("Opcje", systemImage: "ellipsis.circle") }
                 .controlSize(.small)
                 .popover(isPresented: $showOptions, arrowEdge: .bottom) {
                     Toggle("Na pierwszy plan", isOn: Binding(get: { bringToFront }, set: { onChange(target, $0) }))
+                        .infoTip(L("Włączone: aplikacja z plikiem wysuwa się przed inne okna. Wyłączone: otwiera plik w tle i nie przerywa pracy."))
                         .padding(14)
                         .themedSheet()
                 }
@@ -186,6 +241,7 @@ private struct ShortcutChoice: View {
             if name.isEmpty || !names.contains(name) { Text(name.isEmpty ? "Wybierz Skrót…" : "\(name) (nie znaleziono)").tag(name) }
             ForEach(names, id: \.self) { Text($0).tag($0) }
         }
+        .infoTip(L("Wybierz Skrót z listy. Lista odświeża się co minutę, więc nowy Skrót może pojawić się z opóźnieniem."))
         .task { names = await Choices.shortcuts() }
     }
 }
@@ -201,10 +257,12 @@ private struct ScriptFields: View {
         Picker("Język", selection: Binding(get: { script.language }, set: { var s = script; s.language = $0; onChange(s) })) {
             ForEach(ScriptLanguage.allCases, id: \.self) { Text(FileRuleTitles.language($0)).tag($0) }
         }
+        .infoTip(L("Język skryptu: polecenia powłoki, AppleScript albo JavaScript dla automatyzacji (JXA)."))
         if script.language == .shell {
             Picker("Powłoka", selection: Binding(get: { script.shell }, set: { var s = script; s.shell = $0; onChange(s) })) {
                 ForEach(ScriptAction.allowedShells, id: \.self) { Text($0).tag($0) }
             }
+            .infoTip(L("Powłoka, która wykona skrypt. Domyślnie /bin/zsh, jak w Terminalu."))
         }
         Picker("Źródło", selection: Binding(get: { isInline }, set: { inline in
             var s = script
@@ -214,6 +272,7 @@ private struct ScriptFields: View {
             Text("Wpisany tutaj").tag(true)
             Text("Plik").tag(false)
         }
+        .infoTip(L("„Wpisany tutaj”: treść skryptu jest zapisana w regule. „Plik”: reguła uruchamia skrypt z pliku na dysku. Zmiana źródła czyści dotychczasowy skrypt."))
         switch script.body {
         case .inline(let text):
             CodeEditor(text: Binding(get: { text }, set: { var s = script; s.body = .inline($0); onChange(s) }), language: script.language)
@@ -240,6 +299,7 @@ private struct ScriptFields: View {
             }
         case .file(let path):
             TextField("Ścieżka pliku skryptu", text: Binding(get: { path }, set: { var s = script; s.body = .file($0); onChange(s) }))
+                .infoTip(L("Pełna ścieżka pliku ze skryptem, np. ~/Scripts/porzadek.sh."))
         }
         Text("Plik trafia do skryptu jako argument 1 (`$1`), a środowisko ma AUTOMATE_FILE, AUTOMATE_FOLDER i AUTOMATE_RULE. Limit czasu 2 minuty.")
             .font(.caption2).foregroundStyle(.secondary)
@@ -259,15 +319,18 @@ private struct SystemActionFields: View {
         switch system {
         case .addComment(let text):
             TextField("Komentarz Findera", text: Binding(get: { text }, set: { onChange(.addComment($0)) }))
+                .infoTip(L("Tekst, który pojawi się jako komentarz w oknie Informacje w Finderze."))
             note(L("Zastępuje poprzedni komentarz pliku."))
         case .setExtensionHidden(let hidden):
             Picker("Rozszerzenie", selection: Binding(get: { hidden }, set: { onChange(.setExtensionHidden($0)) })) {
                 Text("ukryj w Finderze").tag(true); Text("pokaż w Finderze").tag(false)
             }
+            .infoTip(L("Czy Finder ma pokazywać rozszerzenie w nazwie pliku. Sama nazwa pliku się nie zmienia."))
         case .setLocked(let locked):
             Picker("Blokada", selection: Binding(get: { locked }, set: { onChange(.setLocked($0)) })) {
                 Text("zablokuj plik").tag(true); Text("odblokuj plik").tag(false)
             }
+            .infoTip(L("Zaznacza albo zdejmuje blokadę pliku, jak pole „Zablokowany” w oknie Informacje w Finderze."))
             note(L("Zablokowany plik nie przyjmie kolejnych akcji, które go zmieniają."))
         case .archive:
             note(L("Tworzy <nazwa>.zip obok pliku (przy kolizji z numerem). Oryginał zostaje; do jego usunięcia dodaj osobną akcję."))
@@ -275,27 +338,34 @@ private struct SystemActionFields: View {
             note(L("Pokazuje plik w Finderze."))
         case .makeAlias(let destination):
             PatternField(L("Folder docelowy aliasu (puste = obok pliku)"), text: Binding(get: { destination?.raw ?? "" }, set: { onChange(.makeAlias(destination: $0.isEmpty ? nil : FilePattern($0))) }))
+                .infoTip(L("Gdzie utworzyć alias (skrót Findera) do pliku. Puste pole: obok pliku; albo pełna ścieżka folderu, np. ~/Desktop. Alias dostaje nazwę pliku z dopiskiem „alias”."))
         case .importToMusic:
             note(L("Dodaje plik do biblioteki Muzyka (wymaga zgody Automatyzacji). Oryginał zostaje."))
         case .importToTV:
             note(L("Dodaje plik do biblioteki aplikacji TV (wymaga zgody Automatyzacji). Oryginał zostaje."))
         case .runAutomator(let path):
             PatternField(L("Ścieżka workflow (.workflow)"), text: Binding(get: { path }, set: { onChange(.runAutomator(path: $0)) }))
+                .infoTip(L("Pełna ścieżka przepływu pracy z aplikacji Automator, np. ~/Library/Services/Zmniejsz.workflow."))
             note(L("Plik trafia do workflow jako wejście (`automator -i`)."))
         case .pause(let seconds):
             Stepper(value: Binding(get: { seconds }, set: { onChange(.pause(seconds: $0)) }), in: 1...SystemAction.maxPause) { Text("Czekaj \(seconds) s") }
+                .infoTip(L("Ile sekund (1–30) czekać przed następną akcją, np. aż inna aplikacja skończy zapisywać plik. Ustaw strzałkami."))
             note(L("Wstrzymuje kolejne akcje tej reguły (najwyżej \(SystemAction.maxPause) s)."))
         case .notify(let title, let body):
             TextField("Tytuł", text: Binding(get: { title }, set: { onChange(.notify(title: $0, body: body)) }))
+                .infoTip(L("Pogrubiona pierwsza linia powiadomienia macOS, np. Nowa faktura."))
             TextField("Treść", text: Binding(get: { body }, set: { onChange(.notify(title: title, body: $0)) }))
+                .infoTip(L("Tekst powiadomienia pod tytułem, np. Zapisano {fileName}."))
             note(L("Tokeny: {fileName}, {name}, {extension}, {folder}."))
         case .ignore:
             note(L("Kończy przetwarzanie pliku: kolejne akcje i reguły go nie obejmą."))
         case .syncTo(let destination):
             PatternField(L("Folder docelowy synchronizacji"), text: Binding(get: { destination.raw }, set: { onChange(.syncTo(destination: FilePattern($0))) }))
+                .infoTip(L("Pełna ścieżka folderu, do którego trafia kopia pliku lub folderu, np. /Volumes/Kopia/Dokumenty. Brakujące foldery powstają same."))
             note(L("Jednokierunkowo (rsync): kopiuje to, czego brakuje albo co jest nowsze; niczego w celu nie kasuje. Oryginał zostaje."))
         case .upload(let url):
-            PatternField(L("Adres docelowy (https://, ftp://, ftps://, sftp://)"), text: Binding(get: { url }, set: { onChange(.upload(url: $0)) }))
+            PatternField(L("Adres docelowy (https://, ftps://, sftp://)"), text: Binding(get: { url }, set: { onChange(.upload(url: $0)) }))
+                .infoTip(L("Adres folderu na serwerze, np. sftp://serwer.example.com/upload/; plik trafia do niego pod swoją nazwą. Zwykłe ftp:// nie jest obsługiwane (hasło szłoby bez szyfrowania), a foldery trzeba najpierw spakować."))
             note(L("Plik jest wysyłany poleceniem curl. Login i hasło wpisz w ~/.netrc, nie w adresie: reguły ich nie przechowują. Wysyłka nie działa w podglądzie."))
         case .runRulesOnContents:
             note(L("Dla folderu: uruchamia reguły tego folderu na jego zawartości (najwyżej 3 poziomy w głąb). Dla zwykłego pliku nic nie robi."))

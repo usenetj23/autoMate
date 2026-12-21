@@ -29,9 +29,10 @@ public final class FileIntentService: FileIntentServing, @unchecked Sendable {
             else { orphans += 1 }
         }
         var lines: [String] = []
-        for (id, list) in byFolder {
-            let outcome = manager.process(paths: list, folderID: id, preview: preview)
-            lines.append(Self.summary(outcome.results, executed: outcome.executed))
+        for (id, list) in byFolder.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
+            let outcome = await manager.process(paths: list, folderID: id, preview: preview)
+            if let refusal = outcome.refusal { lines.append(refusal) } else { lines.append(Self.summary(outcome.results, executed: outcome.executed)) }
+            orphans += outcome.refusal == nil ? outcome.outside : 0
         }
         if orphans > 0 { lines.append(L("Pominięto \(orphans) plików: żaden włączony folder ich nie obejmuje.")) }
         return lines.isEmpty ? L("Nic do zrobienia.") : lines.joined(separator: "\n")

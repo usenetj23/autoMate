@@ -24,6 +24,13 @@ private final class FakeWatcher: FolderWatching, @unchecked Sendable {
     var watched: Set<String> { lock.withLock { Set(handlers.keys) } }
 }
 
+private final class Updates: @unchecked Sendable {
+    private let lock = NSLock()
+    private var items: [StateUpdate] = []
+    func append(_ update: StateUpdate) { lock.withLock { items.append(update) } }
+    var last: StateUpdate? { lock.withLock { items.last } }
+}
+
 private final class FakeMessages: MessagesProviding, @unchecked Sendable {
     private let lock = NSLock()
     private var rows: [IncomingMessage] = []
@@ -33,9 +40,10 @@ private final class FakeMessages: MessagesProviding, @unchecked Sendable {
         if denied { throw SourceError.denied(.fullDiskAccess) }
         return lock.withLock { rows.map(\.rowID).max() ?? 0 }
     }
-    func incoming(after rowID: Int64) throws -> [IncomingMessage] {
+    func incoming(after rowID: Int64) throws -> MessageBatch {
         if denied { throw SourceError.denied(.fullDiskAccess) }
-        return lock.withLock { rows.filter { $0.rowID > rowID }.sorted { $0.rowID < $1.rowID } }
+        let found = lock.withLock { rows.filter { $0.rowID > rowID }.sorted { $0.rowID < $1.rowID } }
+        return MessageBatch(messages: found, scannedThrough: found.last?.rowID ?? rowID, isComplete: true)
     }
 }
 
@@ -212,10 +220,30 @@ private func typedstream(_ text: String) -> Data {
         insert(path, text: "nowa", handle: 1)                                      // 7
         let provider = SystemMessagesProvider(path: path)
         #expect(try provider.latestRowID() == 7)
-        let messages = try provider.incoming(after: 1)
+        let batch = try provider.incoming(after: 1)
+        let messages = batch.messages
+        #expect(batch.scannedThrough == 7 && batch.isComplete)
         #expect(messages.map(\.rowID) == [6, 7])
         #expect(messages.map(\.sender) == ["ania@x.pl", "+48500100200"])
         #expect(messages.map(\.text) == ["z ciała", "nowa"])
+    }
+
+    @Test func aFullBatchOfAttachmentsDoesNotStallTheSource() async throws {
+        let (path, cleanup) = try database()
+        defer { cleanup() }
+        insert(path, text: "stara")                                              // 1: punkt odniesienia
+        let watcher = FakeWatcher()
+        let source = MessagesSource(provider: SystemMessagesProvider(path: path, batchLimit: 3), watcher: watcher, directory: "/m")
+        let updates = Updates()
+        try await source.start { updates.append($0) }
+        for _ in 0..<7 { insert(path, text: nil, body: nil) }                      // 2–8: same załączniki (ponad dwie pełne partie)
+        insert(path, text: "po załącznikach")                                      // 9
+        watcher.touch("/m")
+        #expect(updates.last?.values[MessagesSource.lastKey] == .string("+48500100200\tpo załącznikach"))
+        for _ in 0..<4 { insert(path, text: "seria") }                             // 10–13: więcej niż jedna partia na raz
+        watcher.touch("/m")
+        #expect(updates.last?.values[MessagesSource.countKey] == .int(5))
+        await source.stop()
     }
 
     @Test func aMissingFileIsUnavailableAndAnUnreadableOneIsDenied() throws {

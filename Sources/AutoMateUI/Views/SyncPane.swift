@@ -13,6 +13,7 @@ struct SyncPane: View {
     var body: some View {
         Section {
             Toggle("Synchronizuj i trzymaj kopię w chmurze", isOn: Binding(get: { enabled }, set: { enabled = $0; sync.isEnabled = $0 }))
+                .infoTip(L("Włącza wysyłanie kopii ustawień do wybranych niżej folderów w chmurze i pokazywanie zmian z innych Maców. Po włączeniu zaznacz co najmniej jeden folder."))
             Text("Pliki config.yaml, triggers.yaml i file-rules.yaml trafiają do wybranych folderów w chmurze (osobny plik dla każdego Maca). Nowy lub przeinstalowany Mac z tym samym folderem zobaczy je i zaproponuje przejęcie. Zmiany z innego Maca nigdy nie wchodzą same: skrypty i reguły kasujące wymagają Twojego zatwierdzenia.")
                 .font(.caption).foregroundStyle(.secondary)
         }
@@ -26,6 +27,7 @@ struct SyncPane: View {
                 }
                 ForEach(clouds, id: \.path) { cloud in
                     Toggle(cloud.title, isOn: Binding(get: { sync.folders.contains(cloud.path) }, set: { sync.setFolder(cloud.path, on: $0) }))
+                        .infoTip(L("Zaznacz, żeby trzymać kopię w tym folderze chmury. Na każdym Macu, który ma się synchronizować, zaznacz ten sam folder."))
                 }
                 ForEach(sync.folders.filter { path in !clouds.contains { $0.path == path } }, id: \.self) { path in
                     HStack {
@@ -37,6 +39,9 @@ struct SyncPane: View {
                 Button("Dodaj inny folder…", action: pickFolder)
                 TextField("Nazwa tego Maca", text: $deviceName, prompt: Text(Host.current().localizedName ?? "Mac"))
                     .onSubmit { sync.deviceName = deviceName }
+                    .infoTip(L("Pod tą nazwą inne Maki widzą kopię z tego komputera i jego zmiany. Puste pole: nazwa komputera z macOS."))
+                    // zapis także bez Entera: po wyjściu z pola i przy zamknięciu panelu (wcześniej nazwa ginęła)
+                    .onChange(of: deviceName) { _, name in sync.deviceName = name.trimmingCharacters(in: .whitespacesAndNewlines) }
             }
             Section("Stan") {
                 LabeledContent("Ostatnia synchronizacja") {
@@ -83,7 +88,7 @@ struct SyncPane: View {
                             Button("Przejmij…") { confirm(proposal) }
                         }
                     }
-                    Text("Przejęcie zastępuje lokalny plik (poprzednia wersja zostaje w pliku .bak). Reguły plikowe z kodem lub kasowaniem wchodzą wyłączone, a nowe foldery w trybie podglądu.")
+                    Text("Przejęcie zastępuje lokalny plik (poprzednia wersja zostaje w pliku .bak). Reguły plikowe, które robią coś poza zwykłym porządkowaniem plików (kod, Kosz, wysyłanie, import), wchodzą wyłączone, a nowe foldery w trybie podglądu.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -100,10 +105,34 @@ struct SyncPane: View {
     private func confirm(_ proposal: SyncProposal) {
         let alert = NSAlert()
         alert.messageText = L("Przejąć \(proposal.file.rawValue) z „\(proposal.deviceName)”?")
-        alert.informativeText = L("Lokalny plik zostanie zastąpiony (kopia: \(proposal.file.rawValue).bak). Plik może zawierać skrypty, więc przejrzyj go wcześniej, jeśli nie ufasz tamtemu Macowi.")
+        let code = proposal.file == .fileRules
+            ? ConfigSync.reviewSummary(proposal.file, incoming: proposal.text, local: sync.localText(proposal.file), excludedFolders: sync.excludedFolders)
+            : ConfigSync.codeSummary(proposal.file, proposal.text)
+        let summary = code.isEmpty
+            ? (proposal.file == .fileRules
+                ? L("Żadna reguła nie wejdzie wyłączona i żaden folder nie zmieni ścieżki. Nowe foldery startują w podglądzie.")
+                : L("Plik nie uruchamia AppleScriptu, Skrótów ani skryptów."))
+            : L("Uruchamia kod albo wymaga zatwierdzenia:") + "\n" + code.prefix(12).map { "• " + $0 }.joined(separator: "\n")
+                + (code.count > 12 ? "\n" + L("…i \(code.count - 12) więcej (pełna treść poniżej)") : "")
+        alert.informativeText = L("Lokalny plik zostanie zastąpiony (kopia: \(proposal.file.rawValue).bak).") + "\n\n" + summary
+        alert.accessoryView = Self.contentView(proposal.text)
         alert.addButton(withTitle: L("Przejmij"))
         alert.addButton(withTitle: L("Anuluj"))
         if alert.runModal() == .alertFirstButtonReturn { sync.apply(proposal) }
+    }
+
+    /// Pełna treść przejmowanego pliku (tylko do odczytu), żeby można ją było obejrzeć przed zgodą.
+    private static func contentView(_ text: String) -> NSView {
+        let scroll = NSTextView.scrollableTextView()
+        scroll.frame = NSRect(x: 0, y: 0, width: 520, height: 240)
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .bezelBorder
+        if let textView = scroll.documentView as? NSTextView {
+            textView.isEditable = false
+            textView.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            textView.string = text
+        }
+        return scroll
     }
 
     private func pickFolder() {

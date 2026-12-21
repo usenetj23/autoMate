@@ -29,17 +29,30 @@ private final class TestOperations: FileOperating, @unchecked Sendable {
     let live = LiveFileOperations()
     private let lock = NSLock()
     var failMoveTo: Set<String> = []
+    var failOnce = false
     var trashed: [String] = []
     var hideFromExists: Set<String> = []
     func exists(_ path: String) -> Bool { lock.withLock { hideFromExists.contains(path) ? false : live.exists(path) } }
     func createDirectory(_ path: String) throws { try live.createDirectory(path) }
     func move(_ source: String, to destination: String) throws {
-        if lock.withLock({ failMoveTo.contains(destination) }) { throw CocoaError(.fileWriteNoPermission) }
+        if lock.withLock({ failMoveTo.contains(destination) }) {
+            lock.withLock { if failOnce { failMoveTo.remove(destination) } }
+            throw CocoaError(.fileWriteNoPermission)
+        }
         try live.move(source, to: destination)
     }
     func copy(_ source: String, to destination: String) throws { try live.copy(source, to: destination) }
     func deletePermanently(_ path: String) throws { try live.deletePermanently(path) }
-    func trash(_ path: String) throws -> String { lock.withLock { trashed.append(path) }; return "/Users/x/.Trash/" + (path as NSString).lastPathComponent }
+    /// Ustawiony: Kosz naprawdę przenosi plik do tego folderu (test przywracania).
+    var trashFolder: String?
+    func trash(_ path: String) throws -> String {
+        lock.withLock { trashed.append(path) }
+        guard let trashFolder else { return "/Users/x/.Trash/" + (path as NSString).lastPathComponent }
+        let target = trashFolder + "/" + (path as NSString).lastPathComponent
+        try live.createDirectory(trashFolder)
+        try live.move(path, to: target)
+        return target
+    }
     func tags(at path: String) -> [String] { live.tags(at: path) }
     func setTags(_ tags: [String], at path: String) throws { try live.setTags(tags, at: path) }
     func colorLabel(at path: String) -> Int { live.colorLabel(at: path) }
@@ -71,10 +84,13 @@ private struct Rig {
         history = try FileHistoryStore(path: ":memory:")
         operations = TestOperations()
         self.runner = RecordingRunner()
-        executor = FileActionExecutor(operations: operations, runner: runner ?? self.runner, history: history, now: { t0 })
+        executor = FileActionExecutor(operations: operations, runner: runner ?? self.runner, history: history, now: { t0 }, trashHome: box.root.path)
     }
 
-    var planner: FilePlanner { FilePlanner(exists: { [operations] in operations.exists($0) }, renderer: PatternRenderer(calendar: .current, locale: Locale(identifier: "pl_PL"))) }
+    var planner: FilePlanner {
+        FilePlanner(exists: { [operations] in operations.exists($0) }, renderer: PatternRenderer(calendar: .current, locale: Locale(identifier: "pl_PL")),
+                    trashHome: box.root.path)
+    }
 
     func snapshot(_ path: String) throws -> FileSnapshot { try SystemFileAttributes().read(path: path) }
 
@@ -99,7 +115,7 @@ private struct Rig {
         #expect(entry.status == .applied && entry.undoable && entry.action == "move")
         #expect(entry.sourcePath == source && entry.destinationPath == rig.box.path("archiwum/2026/a.pdf"))
         #expect(entry.resultIdentity == identity && entry.folderID == folderID)
-        #expect(try rig.history.pathRecord(rig.box.path("archiwum/2026/a.pdf"))?.isOutput == true)    // cel zapamiętany: zdarzenie o nim nie uruchomi reguł
+        #expect(try rig.history.pathRecord(rig.box.path("archiwum/2026/a.pdf"))?.isOutput == false)   // ten sam plik: chroni go „reguła raz na plik”
     }
 
     @Test func aCollisionNeverOverwritesAndIsNumbered() throws {
@@ -133,6 +149,19 @@ private struct Rig {
         #expect(outcomes.map(\.status) == [.applied, .failed, nil])
         #expect(rig.operations.tags(at: source) == ["pierwszy"] && rig.operations.colorLabel(at: source) == 0)
         #expect(try rig.history.entries().map(\.status) == [.failed, .applied])                    // od najnowszego
+    }
+
+    @Test func aFailedReplaceBringsTheOldFileBackFromTheTrash() throws {
+        let rig = try Rig(); defer { rig.box.cleanup() }
+        rig.operations.trashFolder = rig.box.path("kosz")
+        let source = try rig.box.file("in/a.pdf", "NOWY")
+        try rig.box.file("cel/a.pdf", "STARY")
+        rig.operations.failMoveTo = [rig.box.path("cel/a.pdf")]
+        rig.operations.failOnce = true
+        let outcomes = try rig.run([.move(destination: FilePattern(rig.box.path("cel")), conflict: .replace)], on: source)
+        #expect(outcomes[0].status == .failed)
+        #expect(rig.box.read("cel/a.pdf") == "STARY" && rig.box.read("in/a.pdf") == "NOWY")        // cel nie został pusty
+        #expect(!rig.box.exists("kosz/a.pdf"))
     }
 
     @Test func copyLeavesTheOriginalAndIsNotUndoable() throws {
@@ -326,14 +355,20 @@ private struct Rig {
 
 @Suite struct DeleteFromTrashTests {
     @Test func trashLocationRecognisesItemsInsideTheTrashOnly() {
-        #expect(TrashLocation.contains("/Users/x/.Trash/a.pdf"))
-        #expect(TrashLocation.contains("/Users/x/.Trash/dir/a.pdf"))
-        #expect(TrashLocation.contains("/Volumes/D/.Trashes/501/a.pdf"))
-        #expect(!TrashLocation.contains("/Users/x/.Trash"))
-        #expect(!TrashLocation.contains("/Volumes/D/.Trashes/501"))
-        #expect(!TrashLocation.contains("/Users/x/Documents/a.pdf"))
-        #expect(!TrashLocation.contains("/Users/x/.Trash/../Documents/a.pdf"))              // standaryzacja usuwa „..”
-        #expect(!TrashLocation.contains("/Users/x/Trash/a.pdf"))
+        func inTrash(_ path: String) -> Bool { TrashLocation.contains(path, home: "/Users/x") }
+        #expect(inTrash("/Users/x/.Trash/a.pdf"))
+        #expect(inTrash("/Users/x/.Trash/dir/a.pdf"))
+        #expect(inTrash("/Volumes/D/.Trashes/501/a.pdf"))
+        #expect(inTrash("/.Trashes/501/a.pdf"))
+        #expect(!inTrash("/Users/x/.Trash"))
+        #expect(!inTrash("/Volumes/D/.Trashes/501"))
+        #expect(!inTrash("/Users/x/Documents/a.pdf"))
+        #expect(!inTrash("/Users/x/.Trash/../Documents/a.pdf"))              // standaryzacja usuwa „..”
+        #expect(!inTrash("/Users/x/Trash/a.pdf"))
+        // katalog o nazwie `.Trash` gdzie indziej to zwykły folder (np. w projekcie albo w kopii zapasowej cudzego katalogu domowego)
+        #expect(!inTrash("/Users/x/projekt/.Trash/a.pdf"))
+        #expect(!inTrash("/Users/y/.Trash/a.pdf"))
+        #expect(!inTrash("/Volumes/D/kopia/.Trashes/501/a.pdf"))
     }
 
     @Test func outsideTheTrashThePlanIsBlockedAndNothingIsDeleted() throws {

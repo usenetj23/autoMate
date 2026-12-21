@@ -106,6 +106,9 @@ public actor SourceRegistry {
 
     private func resyncNow() async {
         for (id, entry) in running.sorted(by: { $0.key < $1.key }) {
+            // Partia czekająca w Coalescerze jest starsza niż migawka: bez odrzucenia nadpisałaby świeży stan po flushu.
+            // `cancel()` czeka też na trwający sink; Coalescer przyjmuje potem kolejne zmiany normalnie.
+            await entry.coalescer.cancel()
             await store.replace(source: id, with: await entry.source.snapshot())
         }
     }

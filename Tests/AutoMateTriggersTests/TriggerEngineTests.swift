@@ -297,6 +297,29 @@ struct TriggerEngineTests {
         await engine.stop()
     }
 
+    /// Pominięty krótki dźwięk nie zużywa odczekania: długi dźwięk tuż po nim ma się odpalić.
+    @Test func aSkippedShortSoundDoesNotStartTheCooldown() async {
+        await audioBaseline()
+        var trigger = audioTrigger(.seconds(5), events: [.startPlaying])
+        trigger.cooldown = .seconds(600)
+        let engine = await makeEngine([trigger])
+        await engine.start()
+        await set("audio.playing", .bool(true))
+        await ping(1)
+        time.current = time.current.addingTimeInterval(2)
+        await set("audio.playing", .bool(false))          // dźwięk systemowy: 2 s
+        await ping(2)
+        clock.advance(by: .seconds(5))
+        await engine.idle()
+        await set("audio.playing", .bool(true))           // zaraz potem właściwe odtwarzanie
+        await ping(3)
+        time.current = time.current.addingTimeInterval(10)
+        clock.advance(by: .seconds(5))
+        await executor.wait { $0.contains("Audio>sc:S:startPlaying") }
+        #expect(visible == ["Audio>sc:S:startPlaying"])
+        await engine.stop()
+    }
+
     @Test func zeroMinPlayingFiresImmediately() async {
         await audioBaseline()
         let engine = await makeEngine([audioTrigger(.zero)])

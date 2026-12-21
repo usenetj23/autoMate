@@ -25,7 +25,7 @@ struct ScriptGeneratorView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(existing == nil ? "Napisz skrypt z opisu" : "Popraw skrypt (AI)").font(.title3.bold())
             if let existing, script.isEmpty {
-                Text("Model dostosuje ten skrypt do tego, jak autoMate go uruchamia (plik jako argument, bez wywołań z innej aplikacji). Dostaniesz propozycję do obejrzenia.")
+                Text("Model dostosuje ten skrypt do tego, jak autoMate go uruchamia (plik jako argument, bez wywołań z innej aplikacji). Cały skrypt poniżej zostanie wysłany do modelu. Dostaniesz propozycję do obejrzenia.")
                     .font(.caption).foregroundStyle(.secondary)
                 Text(existing).font(.system(.caption, design: .monospaced)).lineLimit(6).padding(6).frame(maxWidth: .infinity, alignment: .leading).themedSurface(cornerRadius: 6)
             }
@@ -33,6 +33,7 @@ struct ScriptGeneratorView: View {
                 Label("Funkcje AI są wyłączone (Ustawienia → AI).", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             }
             TextEditor(text: $description).frame(height: 70).border(.separator)
+                .infoTip(L("Opisz zwykłymi słowami, co skrypt ma zrobić z plikiem, np. „zmniejsz zdjęcie do 1600 px szerokości”. Model zaproponuje skrypt, który obejrzysz i poprawisz przed wstawieniem."))
             HStack {
                 Button(existing == nil ? "Wygeneruj" : "Popraw") { Task { await generate() } }
                     .disabled(!service.isEnabled || service.isBusy || description.trimmingCharacters(in: .whitespaces).isEmpty)

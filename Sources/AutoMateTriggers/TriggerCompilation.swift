@@ -58,7 +58,11 @@ extension Trigger {
         case .resource(let spec): [Self.resourceKey(spec.metric)]
         case .place: staticSourceName.map { [PlaceSource.key($0)] } ?? []
         case .fileContent: staticSourceName.map { [FileContentSource.key($0)] } ?? []
-        case .intermezzo: [IntermezzoSource.breakKey, IntermezzoSource.awakeKey]
+        // wszystkie klucze czytane przez `TriggerDetector` dla Intermezzo (inaczej np. początek spotkania nie odpala)
+        case .intermezzo:
+            [IntermezzoSource.breakKey, IntermezzoSource.awakeKey, IntermezzoKeys.meeting, IntermezzoKeys.workZone, IntermezzoKeys.focus,
+             IntermezzoKeys.away, IntermezzoKeys.screenLocked, IntermezzoKeys.vpn, IntermezzoKeys.timer,
+             IntermezzoKeys.breaksCompleted, IntermezzoKeys.breaksSkipped, IntermezzoKeys.breaksPostponed]
         case .bleNearby: staticSourceName.map { [BLENearbySource.key($0)] } ?? []
         }
     }

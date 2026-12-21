@@ -169,3 +169,22 @@ struct CoalescerTests {
         #expect(await flushed.next()?.values == ["b": 4])
     }
 }
+
+@Suite(.timeLimit(.minutes(1))) struct CoalescerReuseTests {
+    @Test func aCancelledCoalescerStillDeliversLaterUpdates() async {
+        let clock = ManualClock()
+        let received = Received()
+        let coalescer = Coalescer(delay: .seconds(1), clock: clock) { await received.add($0) }
+        await coalescer.submit(StateUpdate(set: ["a": .int(1)]))
+        await coalescer.cancel()                                       // jak przy resync: stara partia znika
+        await coalescer.submit(StateUpdate(set: ["a": .int(2)]))
+        await clock.advance(by: .seconds(1))
+        while await received.all.isEmpty { await Task.yield() }
+        #expect(await received.all == [StateUpdate(set: ["a": .int(2)])])
+    }
+}
+
+private actor Received {
+    var all: [StateUpdate] = []
+    func add(_ update: StateUpdate) { all.append(update) }
+}

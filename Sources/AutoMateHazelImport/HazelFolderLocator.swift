@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// Identyfikator folderu w Hazelu: pliki reguł nazywają się `<st_dev>-<i-węzeł folderu>.hazelrules` (zweryfikowane na prawdziwych danych:
-/// folder `~/Documents/Zwift/Activities` ma dokładnie taki numer). Dzięki temu cały eksport da się przypisać do folderów bez zakładek Hazela.
+/// jeden z folderów testowych miał dokładnie taki numer). Dzięki temu cały eksport da się przypisać do folderów bez zakładek Hazela.
 public struct HazelFolderID: Hashable, Sendable {
     public var device: UInt64
     public var inode: UInt64
@@ -43,12 +43,19 @@ public struct HazelFolderLocator: Sendable {
         return found
     }
 
-    /// Identyfikatory systemów plików wszystkich zamontowanych woluminów.
+    /// Identyfikatory systemów plików woluminów wewnętrznych. Dysk zewnętrzny po ponownym podłączeniu może dostać inny `st_dev`,
+    /// a numer z nazwy pliku Hazela może wtedy należeć do innego dysku z folderem o tym samym i-węźle: takie foldery trafiają
+    /// na listę do ręcznego przypisania zamiast pod reguły z cudzego folderu.
     static func mountedFilesystems() -> [fsid_t] {
         var list: UnsafeMutablePointer<statfs>?
         let count = getmntinfo(&list, MNT_NOWAIT)
         guard count > 0, let list else { return [] }
-        return (0..<Int(count)).map { list[$0].f_fsid }
+        return (0..<Int(count)).compactMap { index in
+            var entry = list[index]
+            let mountPoint = withUnsafeBytes(of: &entry.f_mntonname) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
+            let isInternal = try? URL(fileURLWithPath: mountPoint).resourceValues(forKeys: [.volumeIsInternalKey]).volumeIsInternal
+            return isInternal == true ? entry.f_fsid : nil
+        }
     }
 }
 

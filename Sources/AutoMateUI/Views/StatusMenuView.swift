@@ -52,10 +52,16 @@ struct StatusMenuView: View {
                     }
                     .toggleStyle(.switch)
                     .controlSize(.small)
+                    .infoTip(L("Włącza albo wyłącza reguły plikowe tego folderu. Wyłączony folder nie jest obsługiwany, dopóki go nie włączysz; reguły zostają zapisane."))
                     .padding(.horizontal, 6)
                 }
             }
             Divider().overlay(Color.white.opacity(0.12)).padding(.vertical, 6)
+            if let version = UpdatesModel.shared.pendingVersion {
+                MenuRow(title: L("Aktualizacja \(version)…"), symbol: "arrow.down.circle", subtitle: L("nowa wersja autoMate")) {
+                    run { UpdatesModel.shared.checkNow() }
+                }
+            }
             MenuRow(title: L("Otwórz autoMate…"), symbol: "macwindow") { run(actions.open) }
             MenuRow(title: content.pauseTitle, symbol: model.status.paused ? "play.circle" : "pause.circle") { run(actions.togglePause) }
             MenuRow(title: L("O autoMate"), symbol: "info.circle") { run(actions.about) }

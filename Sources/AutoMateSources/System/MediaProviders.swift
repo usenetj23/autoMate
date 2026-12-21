@@ -16,6 +16,9 @@ public final class SystemCameraProvider: SystemStateProviding, @unchecked Sendab
     /// Przebudowa listenerów i `stop()` idą jedna po drugiej (zob. `rebuild`).
     private let rebuildLock = NSLock()
     private let queue = DispatchQueue(label: "pl.automate.camera")
+    /// Przebudowa nasłuchu po zmianie listy urządzeń idzie tu, a nie na kolejce listenerów: blok listenera nigdy nie czeka na
+    /// `rebuildLock`, który `stop()` trzyma w trakcie `…RemovePropertyListenerBlock` (usuwanie może czekać na trwający blok).
+    private let control = DispatchQueue(label: "pl.automate.camera.control")
     private var onChange: (@Sendable () -> Void)?
     private var listeners: [(CMIOObjectID, CMIOObjectPropertyAddress, CMIOObjectPropertyListenerBlock)] = []
 
@@ -79,10 +82,7 @@ public final class SystemCameraProvider: SystemStateProviding, @unchecked Sendab
         removeListeners()
         var added: [(CMIOObjectID, CMIOObjectPropertyAddress, CMIOObjectPropertyListenerBlock)] = []
         let changed: CMIOObjectPropertyListenerBlock = { [weak self] _, _ in self?.lock.withLock({ self?.onChange })?() }
-        let listChanged: CMIOObjectPropertyListenerBlock = { [weak self] _, _ in
-            self?.rebuild()
-            self?.lock.withLock({ self?.onChange })?()
-        }
+        let listChanged: CMIOObjectPropertyListenerBlock = { [weak self] _, _ in self?.scheduleRebuild() }
         var devicesAddress = Self.address(kCMIOHardwarePropertyDevices)
         let system = CMIOObjectID(kCMIOObjectSystemObject)
         if CMIOObjectAddPropertyListenerBlock(system, &devicesAddress, queue, listChanged) == 0 {
@@ -95,6 +95,14 @@ public final class SystemCameraProvider: SystemStateProviding, @unchecked Sendab
             }
         }
         lock.withLock { listeners = added }
+    }
+
+    private func scheduleRebuild() {
+        control.async { [weak self] in
+            guard let self else { return }
+            self.rebuild()
+            self.lock.withLock({ self.onChange })?()
+        }
     }
 
     private func removeListeners() {
@@ -159,6 +167,9 @@ public final class SystemAudioProvider: SystemStateProviding, @unchecked Sendabl
     /// Przebudowa listenerów i `stop()` idą jedna po drugiej (zob. `rebuild`).
     private let rebuildLock = NSLock()
     private let queue = DispatchQueue(label: "pl.automate.audio")
+    /// Przebudowa nasłuchu po zmianie listy urządzeń idzie tu, a nie na kolejce listenerów: blok listenera nigdy nie czeka na
+    /// `rebuildLock`, który `stop()` trzyma w trakcie `…RemovePropertyListenerBlock` (usuwanie może czekać na trwający blok).
+    private let control = DispatchQueue(label: "pl.automate.audio.control")
     private var onChange: (@Sendable () -> Void)?
     private var listeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
 
@@ -255,10 +266,7 @@ public final class SystemAudioProvider: SystemStateProviding, @unchecked Sendabl
         removeListeners()
         var added: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
         let changed: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.lock.withLock({ self?.onChange })?() }
-        let defaultChanged: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            self?.rebuild()
-            self?.lock.withLock({ self?.onChange })?()
-        }
+        let defaultChanged: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.scheduleRebuild() }
         let system = AudioObjectID(kAudioObjectSystemObject)
         for selector in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultInputDevice] {
             var address = Self.address(selector)
@@ -282,6 +290,14 @@ public final class SystemAudioProvider: SystemStateProviding, @unchecked Sendabl
             }
         }
         lock.withLock { listeners = added }
+    }
+
+    private func scheduleRebuild() {
+        control.async { [weak self] in
+            guard let self else { return }
+            self.rebuild()
+            self.lock.withLock({ self.onChange })?()
+        }
     }
 
     private func removeListeners() {

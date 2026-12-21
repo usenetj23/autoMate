@@ -82,6 +82,11 @@ public actor TriggerEngine {
     private var playingSince: Date?
     /// Niezakończone uruchomienia każdego wyzwalacza, w kolejności łańcucha.
     private var runs: [UUID: [Run]] = [:]
+    /// Wyzwalacze, którym właśnie odrzucono uruchomienie za pełną kolejkę (wpis w dzienniku raz na serię).
+    private var overflowing: Set<UUID> = []
+    /// Najwięcej zaległych uruchomień jednego wyzwalacza; nadmiar jest odrzucany z wpisem w dzienniku.
+    static let maxQueuedRuns = 50
+    private static let lastRunPruneThreshold = 512
     private var pendingHandover: Handover?
     private var lease: SourceRegistry.Lease?
     private var consumer: Task<Void, Never>?
@@ -266,8 +271,37 @@ public actor TriggerEngine {
         default:
             break
         }
+        // Uruchomienie z potwierdzeniem (minimalny czas dźwięku) zajmuje odczekanie dopiero, gdy potwierdzenie przejdzie: pominięty
+        // krótki dźwięk nie może zablokować właściwego odtwarzania tuż po nim.
+        if let check = confirm, trigger.cooldown > .zero {
+            let cooldown = trigger.cooldown
+            confirm = { [weak self] in
+                guard await check(), let self else { return false }
+                return await self.claimCooldown(key, cooldown: cooldown)
+            }
+        }
+        let confirmed = confirm != nil
         guard dispatch(trigger, event: fire.event, detail: fire.detail, item: fire.itemID, delay: delay, confirm: confirm) != nil else { return }
-        if trigger.cooldown > .zero { lastRun[key] = current }
+        if trigger.cooldown > .zero, !confirmed { lastRun[key] = current }
+        pruneLastRun(now: current)
+    }
+
+    /// Wpisy starsze niż najdłuższe odczekanie nic już nie blokują; klucze z adresami plików nie mogą rosnąć bez końca.
+    private func pruneLastRun(now current: Date) {
+        guard lastRun.count > Self.lastRunPruneThreshold else { return }
+        let longest = triggers.map { Self.seconds($0.cooldown) }.max() ?? 0
+        lastRun = lastRun.filter { current.timeIntervalSince($0.value) < longest }
+    }
+
+    /// Zajmuje odczekanie w chwili potwierdzenia; `false`, gdy inne uruchomienie zajęło je w międzyczasie.
+    private func claimCooldown(_ key: String, cooldown: Duration) -> Bool {
+        let current = now()
+        if let last = lastRun[key] {
+            let elapsed = current.timeIntervalSince(last)
+            if elapsed >= 0, elapsed < Self.seconds(cooldown) { return false }
+        }
+        lastRun[key] = current
+        return true
     }
 
     // MARK: - Akcje
@@ -286,7 +320,17 @@ public actor TriggerEngine {
             let clock = self.clock
             delay = Self.sleeper(on: clock, delay: wait)
         }
-        runs = Self.unfinished(runs)                      // także po wyzwalaczach, których już nie ma
+        // Także po wyzwalaczach, których już nie ma; koszt ograniczony limitem `maxQueuedRuns` na wyzwalacz.
+        runs = Self.unfinished(runs)
+        if (runs[trigger.id]?.count ?? 0) >= Self.maxQueuedRuns {
+            if overflowing.insert(trigger.id).inserted {
+                let runLog = self.runLog, at = now(), id = trigger.id
+                Task { await runLog.record(TriggerRun(triggerID: id, event: event, detail: nil, at: at,
+                                                      outcome: .failed(L("za dużo zaległych uruchomień; kolejne pominięto")))) }
+            }
+            return nil
+        }
+        overflowing.remove(trigger.id)
         let previous = runs[trigger.id]?.last?.task
         let ticket = RunTicket()
         let executor = self.executor, runLog = self.runLog, now = self.now

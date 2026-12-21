@@ -33,6 +33,12 @@ mkdir -p "$(dirname "$DEST")"
 mkdir -p "$DEST/Contents/MacOS"
 cp "$BIN" "$DEST/Contents/MacOS/automate"
 cp Support/Info.plist "$DEST/Contents/Info.plist"
+# Klucz aktualizacji tylko w wydaniu (AUTOMATE_RELEASE=1): kompilacja robocza ze Sparkle zastąpiłaby się wydaniem z GitHuba, a inny
+# podpis to utrata zgód systemowych. Bez klucza AppUpdater się nie uruchamia, a Ustawienia mówią, że ta kompilacja go nie ma.
+if [ "${AUTOMATE_RELEASE:-0}" != "1" ]; then
+  /usr/libexec/PlistBuddy -c "Delete :SUPublicEDKey" "$DEST/Contents/Info.plist" >/dev/null 2>&1 || true
+  echo "build-app.sh: kompilacja robocza bez klucza aktualizacji (wydanie: AUTOMATE_RELEASE=1)" >&2
+fi
 # Ikona pakietu (Support/make-icon.swift generuje Support/AppIcon.icns); bez niej Finder i Ustawienia pokazują biały kwadrat.
 if [ -f Support/AppIcon.icns ]; then
   mkdir -p "$DEST/Contents/Resources"
@@ -64,15 +70,56 @@ if [ -n "$APM" ] && ls "$OBJ_DIR"/*.swiftconstvalues >/dev/null 2>&1; then
 else
   echo "build-app.sh: UWAGA: brak procesora App Intents albo stałych wartości; Skróty nie zobaczą akcji autoMate" >&2
 fi
+# Sparkle (aktualizacje): framework z artefaktu SwiftPM do Contents/Frameworks (rpath ustawia Package.swift). Usługi XPC są potrzebne
+# tylko aplikacjom w sandboksie; bez nich podpis to cztery kroki (docs/NOTARYZACJA.md).
+SPARKLE="$SCRATCH/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+if [ ! -d "$SPARKLE" ]; then
+  echo "build-app.sh: brak $SPARKLE (swift build powinien był go pobrać)" >&2; exit 1
+fi
+mkdir -p "$DEST/Contents/Frameworks"
+ditto "$SPARKLE" "$DEST/Contents/Frameworks/Sparkle.framework"
+rm -rf "$DEST/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$DEST/Contents/Frameworks/Sparkle.framework/XPCServices"
+# Licencja MIT wymaga dołączenia noty do każdej kopii.
+cp "$SCRATCH/artifacts/sparkle/Sparkle/LICENSE" "$DEST/Contents/Resources/Sparkle-LICENSE.txt"
+# SwiftPM dopisuje rpath do katalogu budowania (ścieżka z nazwą użytkownika); w pakiecie framework jest w Contents/Frameworks.
+otool -l "$DEST/Contents/MacOS/automate" | awk '/LC_RPATH/ {getline; getline; print $2}' | while read -r rp; do
+  case "$rp" in "$SCRATCH"/*) install_name_tool -delete_rpath "$rp" "$DEST/Contents/MacOS/automate" ;; esac
+done
+FW="$DEST/Contents/Frameworks/Sparkle.framework"
+
 # Podpis: stabilna lokalna tożsamość (Support/make-signing-identity.sh) daje ten sam „wymóg wskazany” przy każdej przebudowie, więc
 # zgody systemowe (Pełny dostęp do dysku, Lokalizacja, Automatyzacja) nie giną. Bez niej: podpis ad-hoc (nowy cdhash przy każdej budowie).
-SIGN_KC="$HOME/Library/Keychains/automate-signing.keychain-db"
-if [ -z "${CODESIGN_IDENTITY:-}" ] && [ -f "$SIGN_KC" ] && security unlock-keychain -p "" "$SIGN_KC" 2>/dev/null \
-   && security find-certificate -c "autoMate Local Signing" "$SIGN_KC" >/dev/null 2>&1; then
-  codesign --force --keychain "$SIGN_KC" --sign "autoMate Local Signing" --identifier pl.automate.daemon "$DEST" >&2
-  echo "build-app.sh: podpisano stabilną tożsamością „autoMate Local Signing”" >&2
+# Hardened runtime także w kompilacji lokalnej: bez niego dowolny proces użytkownika wstrzykuje bibliotekę przez DYLD_INSERT_LIBRARIES
+# i działa ze zgodami autoMate (sprawdzone). Podpis lokalny i ad-hoc nie ma Team ID, więc walidacja bibliotek odrzuciłaby Sparkle:
+# te kompilacje dostają wyjątek `disable-library-validation` (zmienne DYLD_* nadal są blokowane). Developer ID ma Team ID i go nie potrzebuje.
+ENTITLEMENTS="$(dirname "$0")/autoMate.entitlements"
+LOCAL_ENTITLEMENTS=$(mktemp -t automate-entitlements)
+cp "$ENTITLEMENTS" "$LOCAL_ENTITLEMENTS"
+/usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$LOCAL_ENTITLEMENTS" >/dev/null
+# Pęk ma hasło w login.keychain: system pyta o zgodę na jego odczyt (wybierz „Zezwól”, nie „Zawsze zezwalaj”).
+. "$(dirname "$0")/signing-keychain.sh"
+if [ -z "${CODESIGN_IDENTITY:-}" ] && signing_keychain_has_empty_password; then
+  echo "build-app.sh: UWAGA: pęk podpisu nie ma hasła; uruchom Support/make-signing-identity.sh (nada je)" >&2
+fi
+if [ -z "${CODESIGN_IDENTITY:-}" ] && { signing_keychain_has_empty_password || unlock_signing_keychain; } \
+   && security find-certificate -c "$SIGN_NAME" "$SIGN_KC" >/dev/null 2>&1; then
+  trap 'lock_signing_keychain; rm -f "$LOCAL_ENTITLEMENTS"' EXIT
+  # Sparkle od środka na zewnątrz, bez --deep (kolejność z dokumentacji Sparkle).
+  for part in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW"; do
+    codesign --force --keychain "$SIGN_KC" --sign "$SIGN_NAME" "$part" >&2
+  done
+  codesign --force --keychain "$SIGN_KC" --sign "$SIGN_NAME" --identifier pl.automate.daemon \
+    --options runtime --entitlements "$LOCAL_ENTITLEMENTS" "$DEST" >&2
+  lock_signing_keychain
+  echo "build-app.sh: podpisano stabilną tożsamością „$SIGN_NAME”" >&2
 else
   echo "build-app.sh: UWAGA: podpis ad-hoc; zgody systemowe mogą zniknąć po przebudowie (uruchom Support/make-signing-identity.sh)" >&2
-  codesign --force --sign "${CODESIGN_IDENTITY:--}" --identifier pl.automate.daemon "$DEST" >&2
+  for part in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW"; do
+    codesign --force --sign "${CODESIGN_IDENTITY:--}" "$part" >&2
+  done
+  if [ "${CODESIGN_IDENTITY:--}" = "-" ]; then APP_ENTITLEMENTS="$LOCAL_ENTITLEMENTS"; else APP_ENTITLEMENTS="$ENTITLEMENTS"; fi
+  codesign --force --sign "${CODESIGN_IDENTITY:--}" --identifier pl.automate.daemon \
+    --options runtime --entitlements "$APP_ENTITLEMENTS" "$DEST" >&2
 fi
+rm -f "$LOCAL_ENTITLEMENTS"
 echo "$DEST"

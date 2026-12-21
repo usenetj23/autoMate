@@ -17,7 +17,7 @@ public struct TriggerKindInfo: Identifiable, Sendable, Equatable {
         self.isAvailable = true   // wszystkie typy są obsługiwane; pole zostaje dla kafelków „wkrótce” przy przyszłych typach
     }
 
-    /// 36 typów (21 z katalogu specu, USB, dyski i wolumeny, dziewięć z etapu 5 oraz cztery z etapu 6), posortowane po polsku, w kolejności alfabetycznej polskich nazw.
+    /// Wszystkie typy (dziś 39), posortowane po polsku, w kolejności alfabetycznej polskich nazw.
     public static let all: [TriggerKindInfo] = unsorted.sorted {
         $0.title.compare($1.title, locale: Locale(identifier: "pl_PL")) == .orderedAscending
     }

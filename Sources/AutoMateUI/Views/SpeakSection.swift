@@ -1,3 +1,4 @@
+import AutoMateCore
 import AutoMateTriggers
 import SwiftUI
 
@@ -36,8 +37,10 @@ struct SpeakSection: View {
 
     @ViewBuilder private var fields: some View {
         Toggle(compact ? "Czytaj na głos" : "Przeczytaj na głos", isOn: isOn)
+            .infoTip(L("Gdy wyzwalacz zadziała, Mac przeczyta wpisany tekst syntezatorem mowy. Działa jak osobna akcja, obok skrótu i powiadomienia."))
         if let template {
             TextField("Tekst", text: text, axis: .vertical)
+                .infoTip(L("Tekst do przeczytania. Możesz wstawić {event} (co się stało), {detail} (szczegół, np. treść wiadomości), {item} (np. nadawca lub urządzenie) i {trigger} (nazwa wyzwalacza). Czytane jest najwyżej 400 znaków."))
             Picker("Głos", selection: voice) {
                 Text("Domyślny systemowy").tag(String?.none)
                 if let current = template.voice, !editor.speechVoices.contains(where: { $0.id == current }) {
@@ -45,6 +48,7 @@ struct SpeakSection: View {
                 }
                 ForEach(editor.speechVoices, id: \.id) { Text($0.name).tag(String?.some($0.id)) }
             }
+            .infoTip(L("Głos, którym tekst zostanie przeczytany, np. polski Zosia. Domyślny systemowy: głos ustawiony w macOS (Ustawienia systemowe → Dostępność → Treść mówiona)."))
             Picker("Wyjście audio", selection: device) {
                 Text("Domyślne wyjście systemu").tag(String?.none)
                 if let current = template.device, !editor.speechOutputs.contains(where: { $0.id == current.id }) {
@@ -52,6 +56,7 @@ struct SpeakSection: View {
                 }
                 ForEach(editor.speechOutputs, id: \.id) { Text($0.name).tag(String?.some($0.id)) }
             }
+            .infoTip(L("Gdzie słychać mowę, np. tylko w słuchawkach. Gdy wybrane urządzenie jest odłączone, tekst nie zostanie przeczytany wcale (nie trafi na głośniki)."))
             if editor.isSpeakDeviceMissing(scope: scope) {
                 Text("Wybrane wyjście jest teraz niedostępne. Gdy tak będzie w chwili zdarzenia, nic nie zostanie przeczytane (treść nie trafi na głośniki).")
                     .font(.callout).foregroundStyle(.orange)

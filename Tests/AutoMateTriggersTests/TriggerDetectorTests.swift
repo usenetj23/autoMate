@@ -97,10 +97,10 @@ private func set(_ items: String...) -> StateValue { .set(Set(items)) }
     }
 
     @Test func bluetoothByAddress() {
-        let t = trigger(.bluetooth(devices: [NamedRef(id: "AA", name: "Rival")]), [.connected, .disconnected])
+        let t = trigger(.bluetooth(devices: [NamedRef(id: "AA", name: "Mysz BT")]), [.connected, .disconnected])
         let k = StateKey("bluetooth.addresses")
-        #expect(fires(t, [k: set()], [k: set("AA", "BB")]) == ["connected:AA:Rival"])
-        #expect(fires(t, [k: set("AA")], [k: set()]) == ["disconnected:AA:Rival"])
+        #expect(fires(t, [k: set()], [k: set("AA", "BB")]) == ["connected:AA:Mysz BT"])
+        #expect(fires(t, [k: set("AA")], [k: set()]) == ["disconnected:AA:Mysz BT"])
     }
 
     @Test func windowRegexMatch() {
@@ -510,6 +510,17 @@ private func set(_ items: String...) -> StateValue { .set(Set(items)) }
         #expect(fires(folder, [key: .string(FolderKeys.encode(sequence: 0, changes: []))], [key: .string(batch)]) == ["added:/tmp/x/a:/tmp/x/a"])
     }
 
+    @Test func aLargeFolderBatchFiresOnceWithAllPaths() {
+        let folder = trigger(.folder(path: "/tmp/x"), [.added, .removed])
+        let key = FolderKeys.last(folder.staticSourceName!)
+        let many = (0...TriggerDetector.maxSeparateFolderFires).map { FolderKeys.Change(path: "/tmp/x/\($0)", kind: .added) }
+        let batch = FolderKeys.encode(sequence: 1, changes: many + [.init(path: "/tmp/x/old", kind: .removed)])
+        let result = fires(folder, [key: .string(FolderKeys.encode(sequence: 0, changes: []))], [key: .string(batch)])
+        #expect(result.count == 2)
+        #expect(result[0] == "added:batch:added:" + many.map(\.path).joined(separator: "\n"))
+        #expect(result[1] == "removed:/tmp/x/old:/tmp/x/old")                // mała grupa nadal osobno
+    }
+
     @Test func staticSignatureChangesWithSpecificationOnly() {
         var folder = trigger(.folder(path: "/tmp/x"), [.added])
         let before = folder.staticSourceSignature
@@ -675,8 +686,8 @@ private func set(_ items: String...) -> StateValue { .set(Set(items)) }
 
     @Test func usbCategoryEntryMatchesAndDropsCategoryFromDetail() {
         let t = trigger(.usb(devices: [NamedRef(id: "@mouse", name: "Kategoria: Mysz")]), [.connected, .disconnected])
-        let new: Snapshot = ["usb.devices": set("1:2\tRival 3\tmouse", "3:4\tKlawa\tkeyboard")]
-        #expect(fires(t, ["usb.devices": set()], new) == ["connected:1:2:Rival 3"])
+        let new: Snapshot = ["usb.devices": set("1:2\tMysz BT 3\tmouse", "3:4\tKlawa\tkeyboard")]
+        #expect(fires(t, ["usb.devices": set()], new) == ["connected:1:2:Mysz BT 3"])
     }
 
     @Test func pressureCrossesLevelBothWays() {

@@ -273,8 +273,8 @@ private func days(_ n: Int) -> RelativeDuration { RelativeDuration(amount: n, un
     @Test func screenshotsAndTextFiles() {
         #expect(decide(HazelSamples.screenshots, FileSnapshot(path: "/x/Zrzut ekranu Screenshot 2026-11-06.png")))
         #expect(!decide(HazelSamples.screenshots, FileSnapshot(path: "/x/zdjecie.png")))
-        #expect(decide(HazelSamples.obsidian, FileSnapshot(path: "/x/mail.TXT")))
-        #expect(!decide(HazelSamples.obsidian, FileSnapshot(path: "/x/mail.md")))
+        #expect(decide(HazelSamples.textFiles, FileSnapshot(path: "/x/mail.TXT")))
+        #expect(!decide(HazelSamples.textFiles, FileSnapshot(path: "/x/mail.md")))
         #expect(decide(HazelSamples.sort, FileSnapshot(path: "/x/cokolwiek")))                                         // „zawsze”
     }
 }
@@ -389,5 +389,13 @@ private func days(_ n: Int) -> RelativeDuration { RelativeDuration(amount: n, un
         }
         #expect(results.filter { $0 }.count == 100)
         _ = condition
+    }
+}
+
+@Suite struct RegexNormalizationTests {
+    @Test func aComposedPatternMatchesADecomposedName() {
+        let decomposed = "Zdje\u{0328}cie z\u{0301}ro\u{0301}dło.jpg"                       // NFD, jak z dysku SMB
+        let condition = Condition(.name, .matchesRegex, .text("^zdjęcie źródło"))
+        #expect(ConditionEvaluator.matchText([decomposed], condition) == true)
     }
 }

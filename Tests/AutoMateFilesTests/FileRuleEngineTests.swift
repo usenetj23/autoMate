@@ -106,6 +106,51 @@ private struct Rig {
         engine.stop()
     }
 
+    @Test func aFileDatedInTheFutureIsRenamedOnce() throws {
+        let rig = try Rig(); defer { rig.box.cleanup() }
+        let path = try rig.box.file("in/a.txt", "x")
+        try FileManager.default.setAttributes([.modificationDate: rig.wall.date.addingTimeInterval(86_400 * 30)], ofItemAtPath: path)
+        let rename = FileRule(name: "Nazwa", conditions: .leaf(Condition(.fileExtension, .equals, .text("txt"))), actions: [.rename(pattern: FilePattern("p-{name}.{extension}"), conflict: .number)])
+        let engine = rig.engine([rig.watched([rename])])
+        engine.start(); engine.drain()
+        engine.process(paths: try FileManager.default.contentsOfDirectory(atPath: rig.inFolder).map { rig.inFolder + "/" + $0 }, folderID: folderID, dryRun: false)
+        for _ in 0..<4 {
+            rig.wall.advance(600)
+            for n in try FileManager.default.contentsOfDirectory(atPath: rig.inFolder) { rig.watcher.touch(rig.inFolder, rig.inFolder + "/" + n) }
+            engine.drain(); engine.processDue(); engine.drain()
+            engine.rescanAll(); engine.drain(); engine.processDue(); engine.drain()
+        }
+        let names = try FileManager.default.contentsOfDirectory(atPath: rig.inFolder)
+        #expect(names.count == 1 && names[0].components(separatedBy: "p-").count <= 2, "\(names)")
+        engine.stop()
+    }
+
+    @Test func aTrashedFileLeavesNoMatchBehind() throws {
+        let rig = try Rig(); defer { rig.box.cleanup() }
+        let path = try rig.oldFile("in/a.txt")
+        let identity = try #require(rig.operations.identity(of: path))
+        let rule = FileRule(name: "Kosz", conditions: .always, actions: [.trash])
+        let engine = rig.engine([rig.watched([rule])])
+        engine.start(); engine.drain()
+        #expect(!rig.box.exists("in/a.txt"))
+        let last = try rig.history.dateLastMatched(rule: rule.id, identity: identity)
+        #expect(last == nil, "pamięć dopasowania po Koszu: \(String(describing: last))")
+        engine.stop()
+    }
+
+    @Test func aFileRenamedByARuleStillGetsTheOtherRulesOfItsFolder() throws {
+        let rig = try Rig(); defer { rig.box.cleanup() }
+        try rig.oldFile("in/a.txt")
+        let rename = FileRule(name: "Nazwa", conditions: .leaf(Condition(.name, .equals, .text("a"))), actions: [.rename(pattern: FilePattern("b.txt"), conflict: .number)])
+        let tag = FileRule(name: "Tag", conditions: .leaf(Condition(.name, .equals, .text("b"))), actions: [.addTags(["gotowe"])])
+        let engine = rig.engine([rig.watched([rename, tag])])
+        engine.start(); engine.drain()
+        rig.watcher.touch(rig.inFolder, rig.box.path("in/b.txt")); engine.drain()   // zdarzenie FSEvents o nowej nazwie
+        #expect(rig.box.exists("in/b.txt"))
+        #expect(rig.operations.tags(at: rig.box.path("in/b.txt")) == ["gotowe"])
+        engine.stop()
+    }
+
     @Test func systemJunkAndDownloadsInProgressAreNeverTouched() throws {
         let rig = try Rig(); defer { rig.box.cleanup() }
         try rig.oldFile("in/.DS_Store"); try rig.oldFile("in/film.mp4.crdownload"); try rig.oldFile("in/._a.txt")

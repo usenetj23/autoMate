@@ -46,7 +46,7 @@ public final class SystemFocusProvider: SystemStateProviding, @unchecked Sendabl
         timer.resume()
         let center = DistributedNotificationCenter.default()
         let tokens = Self.notifications.map { name in
-            center.addObserver(forName: Notification.Name(name), object: nil, queue: nil) { _ in check() }
+            center.addImmediateObserver(forName: Notification.Name(name)) { _ in check() }
         }
         lock.withLock {
             self.timer = timer

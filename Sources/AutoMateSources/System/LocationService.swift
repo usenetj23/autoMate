@@ -15,7 +15,8 @@ public final class LocationService: NSObject, CLLocationManagerDelegate, @unchec
     public let box: LocationBox
     private let lock = NSLock()
     private var manager: CLLocationManager?
-    private var oneShot: [@Sendable () -> Void] = []
+    /// Klucz = kto czeka; ponowny start tego samego klienta zastępuje jego wpis zamiast dopisywać kolejny.
+    private var oneShot: [String: @Sendable () -> Void] = [:]
     private var observers: [UUID: @Sendable () -> Void] = [:]
 
     override private init() {
@@ -40,15 +41,15 @@ public final class LocationService: NSObject, CLLocationManagerDelegate, @unchec
             let manager = self.makeManagerIfNeeded()
             switch manager.authorizationStatus {
             case .notDetermined: manager.requestWhenInUseAuthorization()
-            case .authorizedAlways, .authorized: manager.requestLocation()
+            case .authorizedAlways, .authorized, .authorizedWhenInUse: manager.requestLocation()   // jak `granted` niżej
             default: break
             }
         }
     }
 
     /// Wywoła `handler` raz, przy najbliższej zmianie zgody (źródło ponawia wtedy start).
-    public func onceOnAuthorizationChange(_ handler: @escaping @Sendable () -> Void) {
-        lock.withLock { oneShot.append(handler) }
+    public func onceOnAuthorizationChange(key: String, _ handler: @escaping @Sendable () -> Void) {
+        lock.withLock { oneShot[key] = handler }
     }
 
     /// Wywoływane przy każdej zmianie położenia (słońce przelicza terminy).
@@ -67,7 +68,7 @@ public final class LocationService: NSObject, CLLocationManagerDelegate, @unchec
 
     public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         if Self.map(manager.authorizationStatus) == .granted { manager.requestLocation() }
-        let handlers = lock.withLock { defer { oneShot = [] }; return oneShot }
+        let handlers = lock.withLock { defer { oneShot = [:] }; return Array(oneShot.values) }
         handlers.forEach { $0() }
     }
 

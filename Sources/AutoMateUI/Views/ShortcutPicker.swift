@@ -17,6 +17,7 @@ struct ShortcutPicker: View {
             Button(currentName ?? L("Wybierz skrót…")) { isOpen = true }
                 .popover(isPresented: $isOpen, arrowEdge: .bottom) { popover }
         }
+        .infoTip(L("Skrót z aplikacji Skróty, który zostanie uruchomiony, gdy wyzwalacz zadziała. Kliknij i wybierz z listy (można szukać po nazwie); nowy skrót pojawi się po „Odśwież listę”."))
     }
 
     private var popover: some View {

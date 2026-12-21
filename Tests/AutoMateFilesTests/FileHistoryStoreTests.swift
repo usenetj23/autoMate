@@ -182,6 +182,27 @@ private func tempPath() -> String {
         #expect(try store.dateLastMatched(rule: rule, identity: identity) == nil)
         #expect(try store.dateLastMatched(rule: otherRule, identity: identity) != nil)
     }
+
+    @Test func matchesFollowAFileToItsNewIdentity() throws {
+        let store = try memory()
+        let before = FileIdentity(device: 1, inode: 5), after = FileIdentity(device: 2, inode: 8)
+        try store.setMatched(rule: rule, identity: before, at: t0)
+        try store.copyMatches(from: before, to: after)
+        #expect(try store.dateLastMatched(rule: rule, identity: after) == t0)
+    }
+
+    @Test func aRemovedFileTakesItsMatchesAlongUnlessAHardLinkRemains() throws {
+        let store = try memory()
+        let shared = FileIdentity(device: 7, inode: 99)
+        for path in ["/x/a.jpg", "/x/link.jpg"] {
+            try store.remember(PathRecord(path: path, folderID: folder, identity: shared, lastSeen: t0))
+        }
+        try store.setMatched(rule: rule, identity: shared, at: t0)
+        #expect(try store.forgetRemovedFile("/x/a.jpg"))
+        #expect(try store.dateLastMatched(rule: rule, identity: shared) == t0)              // twarde dowiązanie wciąż istnieje
+        #expect(try store.forgetRemovedFile("/x/link.jpg"))
+        #expect(try store.dateLastMatched(rule: rule, identity: shared) == nil)             // numer wolny dla nowego pliku (FAT)
+    }
 }
 
 @Suite struct HistoryJournalTests {
@@ -397,4 +418,21 @@ private func tempPath() -> String {
 
 private struct NoContents: ContentExtracting {
     func text(at path: String, snapshot: FileSnapshot) -> String? { nil }
+}
+
+@Suite struct HistorySnapshotTests {
+    @Test func aSnapshotIsAFullIndependentCopy() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("hist-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let live = try FileHistoryStore(path: directory.appendingPathComponent("h.sqlite").path)
+        let identity = FileIdentity(device: 3, inode: 4), rule = UUID()
+        try live.setMatched(rule: rule, identity: identity, at: Date(timeIntervalSince1970: 1_000))
+        let copyPath = directory.appendingPathComponent("copy.sqlite").path
+        try live.writeSnapshot(to: copyPath)
+        let copy = try FileHistoryStore(path: copyPath)
+        #expect(try copy.dateLastMatched(rule: rule, identity: identity) == Date(timeIntervalSince1970: 1_000))
+        try copy.setMatched(rule: rule, identity: identity, at: Date(timeIntervalSince1970: 2_000))
+        #expect(try live.dateLastMatched(rule: rule, identity: identity) == Date(timeIntervalSince1970: 1_000))
+    }
 }

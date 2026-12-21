@@ -25,7 +25,9 @@ struct AIPane: View {
                 Button("Włącz") { noticeShown = true; enabled = true }
                 Button("Anuluj", role: .cancel) {}
             } message: {
-                Text("Po kliknięciu funkcji AI program wyśle do wskazanego przez Ciebie serwera Twój opis. Serwer może być na innym komputerze albo w internecie.")
+                Text(service.kind == .openai
+                 ? L("Po kliknięciu funkcji AI program wyśle do wskazanego przez Ciebie serwera Twój opis. Serwer może być na innym komputerze albo w internecie.")
+                 : L("Po kliknięciu funkcji AI Twój opis trafi do modelu Apple na tym Macu; nic nie wychodzi do internetu."))
             }
     }
 
@@ -37,6 +39,7 @@ struct AIPane: View {
                     if on, !noticeShown { showNotice = true } else { enabled = on }
                     if !on { service.cancel() }
                 }))
+                .infoTip(L("Główny wyłącznik funkcji AI, domyślnie wyłączony. Przy pierwszym włączeniu program poprosi o potwierdzenie; wyłączenie przerywa trwające zapytanie."))
             Text("Dziś: autor skryptów akcji (opis → skrypt do obejrzenia). Funkcje działają tylko po kliknięciu, a bez tego przełącznika program niczego nie wysyła.")
                 .font(.caption).foregroundStyle(.secondary)
         }
@@ -46,6 +49,7 @@ struct AIPane: View {
                     Text("Model Apple na urządzeniu").tag(AIProviderKind.apple.rawValue)
                     Text("Serwer zgodny z API OpenAI").tag(AIProviderKind.openai.rawValue)
                 }
+                .infoTip(L("Skąd pochodzi model. Model Apple działa na tym Macu bez serwera i klucza (wymaga macOS 26 i włączonego Apple Intelligence). Serwer zgodny z API OpenAI to np. LM Studio, Ollama albo usługa w internecie: podajesz wtedy jego adres i model."))
                 if service.kind == .apple {
                     if let reason = AppleOnDeviceProvider.unavailableReason() {
                         Label(reason, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
@@ -57,16 +61,25 @@ struct AIPane: View {
             if service.kind == .openai {
             Section("Serwer zgodny z API OpenAI") {
                 TextField("Adres serwera", text: $endpoint, prompt: Text(verbatim: "http://localhost:1234/v1"))
+                    .infoTip(L("Adres bazowy API serwera, razem z końcówką /v1, np. http://localhost:1234/v1 dla LM Studio. Serwer na tym Macu lub w sieci domowej może mieć http, każdy inny musi mieć https."))
+                if case .success(let parsed) = AIEndpoint.parse(endpoint), parsed.locality == .remote {
+                    Label("Serwer poza tym Macem: opis i poprawiany skrypt (z wpisanymi w nim ścieżkami) trafią do jego operatora.", systemImage: "network")
+                        .font(.caption).foregroundStyle(.orange)
+                }
                 TextField("Nazwa modelu", text: $model, prompt: Text(verbatim: "llama3.1:8b"))
+                    .infoTip(L("Identyfikator modelu dokładnie tak, jak podaje go serwer, np. llama3.1:8b. Nie znasz go: kliknij „Pobierz listę modeli” i wybierz z listy."))
                 if !models.isEmpty {
                     Picker("Dostępne modele", selection: $model) { ForEach(models, id: \.self) { Text($0).tag($0) } }
+                        .infoTip(L("Modele zgłoszone przez serwer. Wybór wpisuje nazwę do pola „Nazwa modelu”."))
                 }
-                SecureField("Klucz API (opcjonalny)", text: Binding(get: { apiKey }, set: { apiKey = $0; keyEdited = true }),
+                // Zapis od razu: napis „Klucz jest zapisany w Pęku kluczy” ma być prawdą także, gdy ktoś wklei klucz i zamknie program.
+                SecureField("Klucz API (opcjonalny)", text: Binding(get: { apiKey }, set: { apiKey = $0; keyEdited = true; commitKey() }),
                             prompt: Text("wklej klucz, jeśli serwer go wymaga"))
                     .onSubmit(commitKey)
+                    .infoTip(L("Klucz dostępu, jeśli serwer go wymaga (usługi w internecie zwykle tak, serwery lokalne zwykle nie). Wklej go; od razu zapisuje się w Pęku kluczy macOS. Wyczyść pole, żeby go usunąć."))
                 Text(apiKey.isEmpty ? "Bez klucza (zwykle tak jest przy lokalnym serwerze)." : "Klucz jest zapisany w Pęku kluczy.")
                     .font(.caption).foregroundStyle(.secondary)
-                Text("Adresy lokalne mogą używać http, zdalne muszą https. Serwer nie może przekierować zapytania w inne miejsce.")
+                Text("Adresy lokalne mogą używać http, zdalne muszą https. Klucz przez http trafia tylko do tego Maca albo na adres IP w sieci lokalnej. Serwer nie może przekierować zapytania w inne miejsce.")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button("Pobierz listę modeli") { Task { await loadModels() } }.disabled(service.isBusy)
@@ -77,7 +90,7 @@ struct AIPane: View {
             }
             }
             Section {
-                Text("Do modelu trafia wyłącznie Twój opis i język skryptu. Nigdy ścieżki, nazwy plików ani ich treść. Odpowiedź może być błędna, dlatego skrypt zawsze wymaga Twojego zatwierdzenia, a ryzykowne konstrukcje są wypisane przed zapisem.")
+                Text("Do modelu trafia Twój opis i język skryptu, a przy „Popraw skrypt” także cały poprawiany skrypt (z tym, co w nim wpisałeś, np. ścieżkami). Nigdy nazwy ani treść przetwarzanych plików. Odpowiedź może być błędna, dlatego skrypt zawsze wymaga Twojego zatwierdzenia, a ryzykowne konstrukcje są wypisane przed zapisem.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

@@ -319,7 +319,7 @@ extension Permission {
 /// Teksty czasu względem „teraz”: „dziś 17:30”, „jutro 9:00”, „wczoraj 8:15”, inaczej „pt 10:00” (do 6 dni
 /// naprzód) lub „3 lis 10:00”.
 public enum WhenText {
-    private static let locale = Locale(identifier: "pl_PL")
+    private static var locale: Locale { interfaceLocale }
 
     public static func format(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
         let time = date.formatted(Date.FormatStyle(locale: locale, calendar: calendar).hour().minute())
@@ -338,7 +338,7 @@ public enum WhenText {
 
     /// „ostatnio: dziś 17:30 · Połączenie”
     public static func lastRun(_ run: TriggerRun, now: Date, calendar: Calendar = .current) -> String {
-        "ostatnio: \(format(run.at, now: now, calendar: calendar)) · \(run.event.label)"
+        L("ostatnio: \(format(run.at, now: now, calendar: calendar)) · \(run.event.label)")
     }
 
     /// „15 min”, „2 h”, „1 h 30 min”

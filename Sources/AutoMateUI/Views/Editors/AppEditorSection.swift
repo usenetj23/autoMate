@@ -23,6 +23,7 @@ struct AppEditorSection: View {
             }
             .frame(height: 200)
             NumericTextField(editor: editor, field: .appDelay)
+                .infoTip(L("Ile sekund odczekać po zdarzeniu aplikacji (uruchomienie, zamknięcie, aktywacja) przed uruchomieniem akcji. 0 oznacza bez czekania; zapis wyzwalacza anuluje oczekujące uruchomienia."))
         }
     }
 }

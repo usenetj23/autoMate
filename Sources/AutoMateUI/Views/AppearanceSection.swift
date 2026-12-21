@@ -1,3 +1,4 @@
+import AutoMateCore
 import SwiftUI
 
 /// Wybór motywu wyglądu (jak w Intermezzo): siatka kart z podglądem i, dla „Kolorowane” i „Szkło”, własne zabarwienie.
@@ -32,6 +33,7 @@ struct AppearanceSection: View {
             if theme == .navy || theme == .glass {
                 HStack {
                     ColorPicker(theme == .navy ? "Kolor" : "Zabarwienie szkła", selection: tintBinding, supportsOpacity: false)
+                        .infoTip(L("Kliknij próbkę i wybierz kolor w oknie kolorów macOS. „Przywróć domyślny” wraca do koloru motywu."))
                     if !tintHex.isEmpty { Button("Przywróć domyślny") { tintHex = "" }.controlSize(.small) }
                 }
                 Text(theme == .navy
@@ -41,6 +43,7 @@ struct AppearanceSection: View {
             }
         } header: {
             Text("Wygląd")
+                .infoTip(L("Kliknij kartę, żeby wybrać motyw tła okna, pływającej ikony i menu w pasku. Zmiana działa od razu."))
         } footer: {
             Text("Wspólny motyw okna, pływającej ikony i menu w pasku.")
                 .font(.caption).foregroundStyle(.secondary)

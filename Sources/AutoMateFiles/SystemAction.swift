@@ -27,7 +27,7 @@ public enum SystemAction: Equatable, Sendable, Codable {
     /// Synchronizacja jednokierunkowa do folderu: kopiuje plik (albo folder) i aktualizuje tylko to, co się zmieniło (`rsync -a --update`,
     /// bez `--delete`: nic w miejscu docelowym nie jest kasowane). Oryginał zostaje.
     case syncTo(destination: FilePattern)
-    /// Wysyła plik poleceniem `curl -T` na adres https/ftp/ftps/sftp; poświadczenia wyłącznie z `~/.netrc` (reguły ich nie zawierają).
+    /// Wysyła plik poleceniem `curl -T` na adres https/ftps/sftp; poświadczenia wyłącznie z `~/.netrc` (reguły ich nie zawierają).
     case upload(url: String)
     /// Gdy plik jest folderem: uruchamia reguły folderu na jego zawartości (jak „Run rules on folder contents”).
     case runRulesOnContents
@@ -79,13 +79,13 @@ public enum SystemAction: Equatable, Sendable, Codable {
         }
     }
 
-    static let uploadSchemes: Set<String> = ["https", "ftp", "ftps", "sftp"]
+    static let uploadSchemes: Set<String> = ["https", "ftps", "sftp"]
 
-    /// Adres wysyłki: dozwolone tylko https/ftp/ftps/sftp, bez poświadczeń w adresie (hasła nie mogą trafić do pliku reguł).
+    /// Adres wysyłki: dozwolone tylko https/ftps/sftp (zwykłe ftp wysłałoby hasło z .netrc jawnym tekstem), bez poświadczeń w adresie (hasła nie mogą trafić do pliku reguł).
     static func uploadProblem(_ raw: String) -> String? {
         let text = raw.trimmingCharacters(in: .whitespaces)
         guard let components = URLComponents(string: text), let scheme = components.scheme?.lowercased(), uploadSchemes.contains(scheme),
-              let host = components.host, !host.isEmpty else { return L("Podaj adres https://, ftp://, ftps:// albo sftp:// z nazwą serwera.") }
+              let host = components.host, !host.isEmpty else { return L("Podaj adres https://, ftps:// albo sftp:// z nazwą serwera. Zwykłe ftp:// wysyła hasło jawnym tekstem i nie jest obsługiwane.") }
         if components.user != nil || components.password != nil { return L("Adres nie może zawierać nazwy użytkownika ani hasła: użyj pliku ~/.netrc.") }
         if text.contains(where: { $0 == " " || $0 == "\n" || $0 == "\r" }) || text.hasPrefix("-") { return L("Adres jest niepoprawny.") }
         return nil

@@ -39,4 +39,23 @@ public enum SystemFileFilter {
         snapshot.isDirectory && !snapshot.isPackage && !snapshot.isSymbolicLink
             && classify(name: snapshot.fileName) == .process
     }
+
+    /// Elementy folderu (pliki i foldery) z podfolderami do `depthLimit` poziomów, posortowane; śmieci systemowe pomijane. Ten sam
+    /// zasięg co skan silnika, więc wszystko, co go dotyczy (np. `--files-baseline`), widzi te same pliki.
+    public static func items(in directory: String, depthLimit: Int, attributes: any FileAttributeReading = SystemFileAttributes()) -> [String] {
+        items(in: directory, depth: 0, limit: depthLimit, attributes: attributes)
+    }
+
+    private static func items(in directory: String, depth: Int, limit: Int, attributes: any FileAttributeReading) -> [String] {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory) else { return [] }
+        var out: [String] = []
+        for name in names.sorted() where classify(name: name) == .process {
+            let path = (directory as NSString).appendingPathComponent(name)
+            out.append(path)
+            if depth < limit, let snapshot = try? attributes.read(path: path), shouldDescend(into: snapshot) {
+                out += items(in: path, depth: depth + 1, limit: limit, attributes: attributes)
+            }
+        }
+        return out
+    }
 }

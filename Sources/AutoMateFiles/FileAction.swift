@@ -194,11 +194,19 @@ public enum FileAction: Equatable, Sendable, Codable {
 }
 
 /// Czy ścieżka wskazuje element **wewnątrz** Kosza (a nie sam Kosz). Czysta logika; wykonawca dodatkowo rozwiązuje dowiązania w folderze nadrzędnym.
+/// Element leżący w prawdziwym Koszu: `~/.Trash/…` bieżącego użytkownika albo `.Trashes/<uid>/…` w katalogu głównym wolumenu
+/// (`/` lub `/Volumes/<dysk>`). Folder o nazwie `.Trash` gdzie indziej to zwykły folder i nie może być trwale kasowany.
 public enum TrashLocation {
-    public static func contains(_ path: String) -> Bool {
+    public static func contains(_ path: String, home: String = NSHomeDirectory()) -> Bool {
         let parts = (path as NSString).standardizingPath.split(separator: "/").map(String.init)
-        guard let index = parts.firstIndex(where: { $0 == ".Trash" || $0 == ".Trashes" }) else { return false }
-        if parts[index] == ".Trashes" { return parts.count > index + 2 }              // .Trashes/<uid>/element
-        return parts.count > index + 1                                                // .Trash/element
+        // katalog domowy zapisany wprost i po rozwiązaniu dowiązań (`/var` → `/private/var`)
+        for root in Set([(home as NSString).standardizingPath, (home as NSString).resolvingSymlinksInPath]) {
+            let homeParts = root.split(separator: "/").map(String.init)
+            if parts.count > homeParts.count + 1, Array(parts.prefix(homeParts.count)) == homeParts, parts[homeParts.count] == ".Trash" {
+                return true                                                           // ~/.Trash/element
+            }
+        }
+        let volumeRoot = parts.first == "Volumes" ? 2 : 0                             // /Volumes/<dysk>/.Trashes albo /.Trashes
+        return parts.count > volumeRoot + 2 && parts[volumeRoot] == ".Trashes"         // .Trashes/<uid>/element
     }
 }

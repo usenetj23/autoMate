@@ -81,6 +81,7 @@ private struct PermissionRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(row.permission.title).font(.headline)
+                        .infoTip(row.permission.grantTip)
                     Text(row.status.label).font(.caption).foregroundStyle(.secondary)
                 }
                 Text(row.permission.purpose).font(.callout).foregroundStyle(.secondary)
@@ -101,6 +102,25 @@ private struct PermissionRowView: View {
         case .denied, .restricted: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
         case .notDetermined: Image(systemName: "questionmark.circle").foregroundStyle(.orange)
         case .unknown: Image(systemName: "questionmark.circle").foregroundStyle(.secondary)
+        }
+    }
+}
+
+private extension AppPermission {
+    /// Tooltip text: why the permission matters and where to grant it in System Settings.
+    var grantTip: String {
+        switch self {
+        case .calendars: L("Bez tej zgody autoMate nie widzi kalendarzy ani wydarzeń. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Kalendarze (pełny dostęp).")
+        case .location: L("Potrzebna do odczytu nazwy sieci Wi-Fi, godzin wschodu i zachodu słońca oraz wyzwalacza „Miejsce”. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Usługi lokalizacji.")
+        case .bluetooth: L("Bez niej autoMate nie widzi urządzeń Bluetooth. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Bluetooth.")
+        case .accessibility: L("Pozwala odczytać tytuł okna na wierzchu. Włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Dostępność; jeśli go nie ma na liście, dodaj aplikację przyciskiem +.")
+        case .focus: L("Pozwala sprawdzić, czy tryb skupienia jest włączony. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Skupienie.")
+        case .notifications: L("Bez niej akcja „Powiadomienie” nie pokaże banera. Kliknij „Zezwól…” albo w Ustawieniach systemowych → Powiadomienia wybierz autoMate i włącz „Zezwalaj na powiadomienia”.")
+        case .fullDiskAccess: L("Pozwala czytać Wiadomości i pliki w chronionych folderach. macOS nie pyta o tę zgodę sam: w Ustawieniach systemowych → Prywatność i ochrona → Pełny dostęp do dysku włącz autoMate (albo dodaj go przyciskiem +), potem uruchom program ponownie.")
+        case .automation: L("Pozwala skryptom autoMate sterować innymi aplikacjami. Kliknij „Zezwól…”, a potem w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz właściwą aplikację.")
+        case .automationFinder: L("Pozwala autoMate sterować aplikacją Finder. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję Finder.")
+        case .automationTV: L("Pozwala autoMate sterować aplikacją TV. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję TV.")
+        case .automationMusic: L("Pozwala autoMate sterować aplikacją Muzyka. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję Muzyka.")
         }
     }
 }

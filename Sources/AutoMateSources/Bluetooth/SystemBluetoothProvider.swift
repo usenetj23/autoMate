@@ -28,14 +28,25 @@ public final class SystemBluetoothProvider: NSObject, BluetoothProviding, @unche
 
     public func start(onChange: @escaping @Sendable () -> Void) throws {
         stop()
-        guard let note = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(deviceConnected(_:device:))) else {
-            throw SourceError.unavailable("IOBluetooth")
+        // Rejestracja na głównym wątku: `start` woła rejestr źródeł z wątku w tle bez działającego runloopu, a IOBluetooth
+        // dostarcza powiadomienia przez runloop wątku rejestracji.
+        let registered = Self.onMain { () -> Bool in
+            guard let note = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(deviceConnected(_:device:))) else {
+                return false
+            }
+            lock.withLock {
+                self.onChange = onChange
+                connectNotification = note
+            }
+            watchDisconnects()
+            return true
         }
-        lock.withLock {
-            self.onChange = onChange
-            connectNotification = note
-        }
-        watchDisconnects()
+        guard registered else { throw SourceError.unavailable("IOBluetooth") }
+    }
+
+    /// Wykonuje `work` na głównym wątku (od razu, gdy już na nim jesteśmy).
+    private static func onMain<T>(_ work: () -> T) -> T {
+        Thread.isMainThread ? work() : DispatchQueue.main.sync(execute: work)
     }
 
     public func stop() {
@@ -43,8 +54,10 @@ public final class SystemBluetoothProvider: NSObject, BluetoothProviding, @unche
             defer { connectNotification = nil; disconnectNotifications = [:]; onChange = nil }
             return (connectNotification, Array(disconnectNotifications.values))
         }
-        connect?.unregister()
-        disconnects.forEach { $0.unregister() }
+        Self.onMain {
+            connect?.unregister()
+            disconnects.forEach { $0.unregister() }
+        }
     }
 
     // MARK: -

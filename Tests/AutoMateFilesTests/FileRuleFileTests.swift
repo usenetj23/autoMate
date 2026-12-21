@@ -6,7 +6,7 @@ import Yams
 private func sampleSet() -> FileRuleSet {
     FileRuleSet(folders: [
         WatchedFolder(path: "~/Downloads", recursionDepth: 2, previewOnly: false, rules: [
-            HazelSamples.newlyAdded, HazelSamples.installTag, HazelSamples.screenshots, HazelSamples.obsidian,
+            HazelSamples.newlyAdded, HazelSamples.installTag, HazelSamples.screenshots, HazelSamples.textFiles,
             HazelSamples.moveToTrash, HazelSamples.sort,
             FileRule(name: "Wszystkie rodzaje wartości", conditions: .group(.all, [
                 .leaf(Condition(.fileName, .matchesRegex, .text("^IMG_\\d+\\.(jpg|heic)$"))),
@@ -185,11 +185,11 @@ private func sampleSet() -> FileRuleSet {
 @Suite struct FolderGroupCodecTests {
     @Test func theGroupRoundTripsAndEmptyGroupsAreDropped() throws {
         let set = FileRuleSet(folders: [
-            WatchedFolder(path: "/tmp/a", group: "Zwift: filmy"), WatchedFolder(path: "/tmp/b", group: "  "), WatchedFolder(path: "/tmp/c"),
-        ], groups: ["Pusta", "Zwift: filmy"])
+            WatchedFolder(path: "/tmp/a", group: "Rower: filmy"), WatchedFolder(path: "/tmp/b", group: "  "), WatchedFolder(path: "/tmp/c"),
+        ], groups: ["Pusta", "Rower: filmy"])
         let again = try FileRuleFile.parse(yaml: FileRuleFile.encode(set))
-        #expect(again.folders.map(\.group) == ["Zwift: filmy", nil, nil])
-        #expect(again.groups == ["Pusta", "Zwift: filmy"] && again.allGroups == ["Pusta", "Zwift: filmy"])
+        #expect(again.folders.map(\.group) == ["Rower: filmy", nil, nil])
+        #expect(again.groups == ["Pusta", "Rower: filmy"] && again.allGroups == ["Pusta", "Rower: filmy"])
     }
 }
 

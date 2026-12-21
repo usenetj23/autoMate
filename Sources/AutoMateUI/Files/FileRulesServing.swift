@@ -14,8 +14,8 @@ public protocol FileRulesServing: Sendable {
     func undo(entryID: Int64) -> UndoResult
     func undoBatch(_ batchID: UUID) -> [UndoResult]
     func clearHistory() throws -> Int
-    /// Test jednej reguły (podgląd tylko tej reguły).
-    func planRule(folderID: UUID, ruleID: UUID) async -> [RuleRunResult]
+    /// Test jednej reguły w podanej postaci, także niezapisanej (podgląd tylko tej reguły).
+    func planRule(folderID: UUID, rule: FileRule) async -> [RuleRunResult]
     var isFilesPaused: Bool { get }
     func setFilesPaused(_ paused: Bool) async
     /// Dziennik sprawdzeń reguł folderu.
@@ -24,7 +24,7 @@ public protocol FileRulesServing: Sendable {
 }
 
 extension FileRulesServing {
-    public func planRule(folderID: UUID, ruleID: UUID) async -> [RuleRunResult] { [] }
+    public func planRule(folderID: UUID, rule: FileRule) async -> [RuleRunResult] { [] }
     public var isFilesPaused: Bool { false }
     public func setFilesPaused(_ paused: Bool) async {}
     public func checks(folderID: UUID, outcome: RuleCheckOutcome?, limit: Int) throws -> [RuleCheck] { [] }

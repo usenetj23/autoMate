@@ -99,7 +99,10 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
                 open: { [weak self] in self?.showWindow() },
                 about: { [weak self] in self?.showAbout() },
                 togglePause: { [weak self] in self?.togglePause() },
-                quit: { [weak self] in self?.onQuit?() }))
+                quit: { [weak self] in
+                    guard let self, self.confirmDiscardingEdits(action: L("Zakończ")) else { return }
+                    self.onQuit?()
+                }))
         chipRelay.action = { [weak self] in self?.statusBar?.chipModeChanged() }
         installMainMenu()
     }
@@ -113,8 +116,11 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             let hosting = NSHostingController(rootView: MainWindow(model: model))
             hosting.sizingOptions = [.minSize]
             window.contentViewController = hosting
-            window.setContentSize(NSSize(width: 980, height: 680))
-            window.center()
+            // Rozmiar i położenie z ostatniego otwarcia; domyślne tylko za pierwszym razem.
+            if !window.setFrameUsingName(Self.windowFrameName) {
+                window.setContentSize(NSSize(width: 980, height: 680))
+                window.center()
+            }
         }
         // Z otwartym oknem aplikacja jest w Docku i w przełączniku ⌘Tab; po zamknięciu wraca do samego paska menu.
         NSApp.setActivationPolicy(.regular)
@@ -181,6 +187,8 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     /// Wylogowanie lub zamknięcie systemu: demon ma się zatrzymać jak przy SIGTERM; `onQuit` kończy proces.
     public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // ⌘Q i wylogowanie też pytają o niezapisany formularz (wcześniej zmiany ginęły bez słowa)
+        guard confirmDiscardingEdits(action: L("Zakończ")) else { return .terminateCancel }
         guard let onQuit else { return .terminateNow }
         onQuit()
         return .terminateLater
@@ -189,12 +197,21 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     // MARK: - NSWindowDelegate
 
     public func windowShouldClose(_ sender: NSWindow) -> Bool {
-        guard model.editor?.hasChanges == true else { return true }
+        confirmDiscardingEdits(action: L("Zamknij"))
+    }
+
+    /// Formularz wyzwalacza albo reguły plikowej ma niezapisane zmiany.
+    var hasUnsavedEdits: Bool { model.editor?.hasChanges == true || model.fileRules?.hasUnsavedChanges == true }
+
+    /// `true`, gdy można iść dalej: nic nie jest niezapisane albo użytkownik zgodził się porzucić zmiany.
+    func confirmDiscardingEdits(action: String) -> Bool {
+        guard hasUnsavedEdits else { return true }
+        showWindow()
         let alert = NSAlert()
-        alert.messageText = L("Zamknąć bez zapisywania?")
+        alert.messageText = L("Porzucić niezapisane zmiany?")
         alert.informativeText = L("Formularz ma zmiany, których nie zapisano.")
         alert.addButton(withTitle: L("Wróć do edycji"))
-        alert.addButton(withTitle: L("Zamknij"))
+        alert.addButton(withTitle: action)
         return alert.runModal() == .alertSecondButtonReturn
     }
 
@@ -283,6 +300,8 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
     }
 
+    private static let windowFrameName = "autoMateMainWindow"
+
     private func makeWindow() -> NSWindow {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 980, height: 680),
@@ -292,6 +311,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         window.appearance = NSAppearance(named: .darkAqua)
         window.isReleasedWhenClosed = false
         window.delegate = self
+        window.setFrameAutosaveName(Self.windowFrameName)
         return window
     }
 
@@ -304,6 +324,10 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         appMenu.addItem(withTitle: L("Ustawienia…"), action: #selector(showSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: L("Zamknij okno"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: L("Ukryj autoMate"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        // ⌘Q idzie przez `applicationShouldTerminate`: pyta o niezapisany formularz i zatrzymuje demona jak „Zakończ” w menu paska.
+        appMenu.addItem(withTitle: L("Zakończ autoMate"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 

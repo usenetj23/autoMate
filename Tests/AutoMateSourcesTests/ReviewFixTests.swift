@@ -35,13 +35,13 @@ private let warsaw: Calendar = {
 
     @Test func aMouseWithAKeyboardInterfaceIsBothAndFindableAsEither() {
         let composite = [I(interfaceClass: 3, protocolCode: 1), I(interfaceClass: 3, protocolCode: 2)]
-        #expect(UsbCategory.categories(vendor: 1, name: "Rival 3", interfaces: composite) == [.keyboard, .mouse])
+        #expect(UsbCategory.categories(vendor: 1, name: "Mysz BT 3", interfaces: composite) == [.keyboard, .mouse])
         #expect(UsbCategory.categories(vendor: 1, name: "x", interfaces: []) == [.other])
         #expect(UsbCategory.categories(vendor: 0x05ac, name: "iPhone", interfaces: composite) == [.phone])
     }
 
     @Test func elementThirdFieldCarriesEveryCategory() {
-        let device = SystemUSBProvider.Device(id: "1:2", name: "Rival", categories: [.keyboard, .mouse])
+        let device = SystemUSBProvider.Device(id: "1:2", name: "Mysz BT", categories: [.keyboard, .mouse])
         #expect(device.categoryField == "keyboard,mouse")
         #expect(device.category == .keyboard)
     }

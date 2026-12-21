@@ -19,6 +19,9 @@ public final class FileHistoryStore: @unchecked Sendable {
         if path != ":memory:" {
             chmod(path, 0o600)
             try? connection.execute("PRAGMA journal_mode = WAL")
+            // W WAL wystarczy: baza zostaje spójna także po awarii, a zapis nie czeka na fsync przy każdym sprawdzeniu reguły
+            // (przegląd folderu to setki zapisów). Zanik zasilania może zabrać tylko ostatnie wpisy dziennika.
+            try? connection.execute("PRAGMA synchronous = NORMAL")
         }
         try rekeyLegacyDevicesIfNeeded(migrations)
         try migrate(migrations)
@@ -105,9 +108,40 @@ public final class FileHistoryStore: @unchecked Sendable {
         }
     }
 
+    /// Spójna kopia całej bazy w nowym pliku (`VACUUM INTO`); działa obok zapisującego demona (WAL).
+    public func writeSnapshot(to path: String) throws {
+        _ = try lock.withLock { try connection.run("VACUUM INTO ?", [.text(path)]) }
+    }
+
     @discardableResult
     public func forgetPath(_ path: String) throws -> Bool {
         try lock.withLock { try connection.run("DELETE FROM path_state WHERE path = ?", [.text(path)]) > 0 }
+    }
+
+    /// Plik poszedł do Kosza albo został usunięty: znika wpis ścieżki i, gdy żadna inna ścieżka nie ma tej tożsamości (twarde
+    /// dowiązania), także pamięć „reguła już zadziałała”. Na FAT/exFAT system wydaje ten sam numer pliku nowemu plikowi, a zdjęcie
+    /// z aparatu ma zachowaną datę modyfikacji: bez tego nowy plik uchodziłby za już obsłużony.
+    @discardableResult
+    public func forgetRemovedFile(_ path: String, identity known: FileIdentity? = nil) throws -> Bool {
+        try lock.withLock {
+            try connection.transaction {
+                // Tożsamość odczytana przed usunięciem ma pierwszeństwo: plik widziany pierwszy raz nie ma jeszcze wpisu ścieżki.
+                let stored = try connection.query(
+                    "SELECT device, inode FROM path_state WHERE path = ?", [.text(path)]) { row -> (Int64, Int64)? in
+                        guard let device = row.int(0), let inode = row.int(1) else { return nil }
+                        return (device, inode)
+                    }.first ?? nil
+                let identity = known.map { ($0.device, $0.storedInode) } ?? stored
+                let removed = try connection.run("DELETE FROM path_state WHERE path = ?", [.text(path)]) > 0
+                if let (device, inode) = identity {
+                    _ = try connection.run("""
+                        DELETE FROM rule_match WHERE device = ? AND inode = ? AND NOT EXISTS (
+                            SELECT 1 FROM path_state p WHERE p.device = ? AND p.inode = ?)
+                        """, [.int(device), .int(inode), .int(device), .int(inode)])
+                }
+                return removed
+            }
+        }
     }
 
     /// Przenosi wpis na nową ścieżkę (rozpoznana zmiana nazwy lub przeniesienie): tożsamość i odcisk zostają.
@@ -153,6 +187,17 @@ public final class FileHistoryStore: @unchecked Sendable {
                 INSERT INTO rule_match (rule_id, device, inode, matched_at) VALUES (?, ?, ?, ?)
                 ON CONFLICT(rule_id, device, inode) DO UPDATE SET matched_at = excluded.matched_at
                 """, [.text(rule.uuidString), .int(identity.device), .int(identity.storedInode), .text(FileHistoryDates.format(date))])
+        }
+    }
+
+    /// Dopasowania pliku przechodzą na jego nową tożsamość (przeniesienie między dyskami = kopia + usunięcie).
+    public func copyMatches(from old: FileIdentity, to new: FileIdentity) throws {
+        _ = try lock.withLock {
+            try connection.run("""
+                INSERT INTO rule_match (rule_id, device, inode, matched_at)
+                SELECT rule_id, ?, ?, matched_at FROM rule_match WHERE device = ? AND inode = ?
+                ON CONFLICT(rule_id, device, inode) DO UPDATE SET matched_at = excluded.matched_at
+                """, [.int(new.device), .int(new.storedInode), .int(old.device), .int(old.storedInode)])
         }
     }
 

@@ -166,6 +166,50 @@ private struct Rig {
         #expect(text.contains("Pominięto 1") && rig.exists("inne/b.txt"))
     }
 
+    @Test func anExplicitFolderStillOnlyCoversItsOwnDepth() async throws {
+        let rig = try Rig(); defer { rig.cleanup() }
+        let folder = rig.folder(preview: false)                                               // głębokość 0
+        try rig.store.save(FileRuleSet(folders: [folder]))
+        let deep = try rig.file("in/sub/b.txt"), outside = try rig.file("inne/c.txt")
+        let text = await FileIntentService(manager: rig.manager).process(paths: [deep, outside], folderID: folder.id, preview: false)
+        #expect(text.contains("Pominięto 2") && rig.exists("in/sub/b.txt") && rig.exists("inne/c.txt") && !rig.exists("archiwum"))
+    }
+
+    @Test func aDisabledFolderProcessesNothing() async throws {
+        let rig = try Rig(); defer { rig.cleanup() }
+        var folder = rig.folder(preview: false)
+        folder.enabled = false
+        try rig.store.save(FileRuleSet(folders: [folder]))
+        let file = try rig.file("in/a.txt")
+        let text = await FileIntentService(manager: rig.manager).process(paths: [file], folderID: folder.id, preview: false)
+        #expect(text.contains("wyłączony") && rig.exists("in/a.txt"))
+    }
+
+    @Test func pausedFileRulesOnlyAllowAPreview() async throws {
+        let rig = try Rig(); defer { rig.cleanup() }
+        let folder = rig.folder(preview: false)
+        try rig.store.save(FileRuleSet(folders: [folder]))
+        _ = rig.manager.load()
+        await rig.manager.setAppPaused(true)
+        let service = FileIntentService(manager: rig.manager)
+        let file = try rig.file("in/a.txt")
+        let text = await service.process(paths: [file], folderID: nil, preview: false)
+        #expect(text.contains("wstrzymane") && rig.exists("in/a.txt"))
+        let preview = await service.process(paths: [file], folderID: nil, preview: true)
+        #expect(preview.hasPrefix("Podgląd") && rig.exists("in/a.txt"))
+    }
+
+    @Test func aPlaceholderStillBeingDownloadedIsNotProcessed() async throws {
+        let rig = try Rig(); defer { rig.cleanup() }
+        let folder = rig.folder(preview: false)
+        try rig.store.save(FileRuleSet(folders: [folder]))
+        let empty = rig.path("in/film.mp4")
+        try Data().write(to: URL(fileURLWithPath: empty))
+        try rig.file("in/film.mp4.part")
+        _ = await FileIntentService(manager: rig.manager).process(paths: [empty], folderID: folder.id, preview: false)
+        #expect(rig.exists("in/film.mp4") && !rig.exists("archiwum/film.mp4"))
+    }
+
     @Test func aShortcutCanForcePreviewButNeverLeaveIt() async throws {
         let rig = try Rig(); defer { rig.cleanup() }
         let folder = rig.folder(preview: false)
@@ -205,6 +249,9 @@ private struct Rig {
         let tags = (try? FileManager.default.attributesOfItem(atPath: rig.path("in/a.txt"))) != nil
         #expect(tags)                                                                           // plik nietknięty
         #expect(await rig.manager.planRule(folderID: folder.id, ruleID: UUID()).isEmpty)
+        // szkic, którego nie ma w pliku (nowa reguła albo niezapisana zmiana), też da się przetestować
+        let draft = FileRule(name: "Szkic", conditions: .always, actions: [.addTags(["c"])])
+        #expect(await rig.manager.planRule(folderID: folder.id, rule: draft).first?.matched.map(\.ruleName) == ["Szkic"])
     }
 
     @Test func filesCanBePausedIndependentlyOfTheAppAndTheEngineStopsAccordingly() async throws {

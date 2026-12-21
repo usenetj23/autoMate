@@ -29,6 +29,7 @@ public enum AIError: Error, Equatable, Sendable {
     case badResponse(String)
     case invalidEndpoint
     case remoteNeedsHTTPS
+    case keyNeedsHTTPS
 
     /// A short text for the user. It never carries a key or a request body.
     public var message: String {
@@ -43,6 +44,8 @@ public enum AIError: Error, Equatable, Sendable {
         case .badResponse(let detail): return L("Nieoczekiwana odpowiedź modelu (\(detail)).")
         case .invalidEndpoint: return L("Adres serwera jest niepoprawny.")
         case .remoteNeedsHTTPS: return L("Zdalny serwer musi mieć adres zaczynający się od https://.")
+        case .keyNeedsHTTPS:
+            return L("Klucz nie zostanie wysłany przez http do nazwy w sieci lokalnej: użyj https://, adresu IP serwera albo usuń klucz.")
         }
     }
 }
@@ -61,6 +64,17 @@ public enum AIEndpoint {
     public struct Parsed: Equatable, Sendable {
         public let url: URL
         public let locality: Locality
+
+        /// Czy wolno tu wysłać klucz: https albo adres, którego nie podszyje inne urządzenie w sieci (pętla zwrotna, `localhost`,
+        /// prywatny adres IP wpisany wprost). Nazwy `.local` i jednoczłonowe rozwiązuje mDNS/LLMNR, więc przez http — bez klucza.
+        public var allowsKey: Bool {
+            if url.scheme?.lowercased() == "https" { return true }
+            guard let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?.host else { return false }
+            let host = raw.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
+            if host == "localhost" { return true }
+            if host.contains(":") { return AIEndpoint.isLocalIPv6(host) }
+            return AIEndpoint.ipv4(host).map(AIEndpoint.isPrivateIPv4) ?? false
+        }
     }
 
     public static func parse(_ text: String) -> Result<Parsed, AIError> {
@@ -80,10 +94,11 @@ public enum AIEndpoint {
         // 134744072 and 0x08080808 are other ways to write 8.8.8.8: never treat a bare number as a local name.
         if host.hasPrefix("0x") || host.allSatisfy(\.isNumber) { return false }
         if let octets = ipv4(host) { return isPrivateIPv4(octets) }
-        return host == "localhost" || !host.contains(".") || host.hasSuffix(".local")
+        // Goła nazwa bez kropki nie jest lokalna: dopisuje do niej domenę serwer DNS sieci (np. hotelowej), więc trafia do obcego hosta.
+        return host == "localhost" || host.hasSuffix(".local")
     }
 
-    private static func ipv4(_ host: String) -> [Int]? {
+    static func ipv4(_ host: String) -> [Int]? {
         let pieces = host.split(separator: ".", omittingEmptySubsequences: false)
         // A leading zero makes the resolver read the part as octal (010 is 8), so such a part is not plain decimal.
         guard pieces.count == 4, pieces.allSatisfy({ $0.count == 1 || !$0.hasPrefix("0") }) else { return nil }
@@ -92,12 +107,12 @@ public enum AIEndpoint {
         return parts.compactMap { $0 }
     }
 
-    private static func isPrivateIPv4(_ o: [Int]) -> Bool {
+    static func isPrivateIPv4(_ o: [Int]) -> Bool {
         o[0] == 127 || o[0] == 10 || (o[0] == 172 && (16...31).contains(o[1])) || (o[0] == 192 && o[1] == 168)
             || (o[0] == 169 && o[1] == 254)
     }
 
-    private static func isLocalIPv6(_ host: String) -> Bool {
+    static func isLocalIPv6(_ host: String) -> Bool {
         var address = in6_addr()
         guard inet_pton(AF_INET6, host, &address) == 1 else { return false }
         let bytes = withUnsafeBytes(of: &address) { Array($0) }

@@ -35,6 +35,7 @@ struct LanguageSection: View {
                 Text(verbatim: "English").tag(AppLanguage.english)
                 Text(verbatim: "Polski").tag(AppLanguage.polish)
             } label: { Text(verbatim: "Język / Language") }
+            .infoTip(L("Język okien i komunikatów autoMate. Systemowy: według języka ustawionego w macOS. Zmiana działa po ponownym uruchomieniu programu."))
             .onChange(of: choice) { _, new in
                 new.apply()
                 changed = true

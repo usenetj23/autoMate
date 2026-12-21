@@ -236,7 +236,7 @@ public final class SystemMusicProvider: SystemStateProviding, @unchecked Sendabl
         stop()
         let center = DistributedNotificationCenter.default()
         let added = Self.names.map { name in
-            center.addObserver(forName: Notification.Name(name), object: nil, queue: nil) { [weak self] note in
+            center.addImmediateObserver(forName: Notification.Name(name)) { [weak self] note in
                 guard let self else { return }
                 let track = MusicTrack.playing(from: note.userInfo)
                 self.lock.withLock { self.current = self.players.update(player: note.name.rawValue, track: track) }

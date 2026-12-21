@@ -43,7 +43,7 @@ Choose what to react to and what to do. The shortcut receives the name of the ev
 | **Work** | calendar events, apps, window titles, keyboard shortcuts, mouse buttons, Focus |
 | **Network** | VPN, Wi-Fi, LAN, internet connection |
 | **Devices** | Bluetooth, Bluetooth in range, USB, disks, displays, audio output |
-| **This Mac** | power and battery, sleep, screen lock, login, lid, appearance, load, free memory and disk |
+| **This Mac** | power and battery, sleep, screen lock, login, user switching, Spaces and screens, lid, appearance, load, free memory and disk |
 | **Around you** | time, sunrise and sunset, place, idle and return, camera and microphone, sound, music |
 | **Files and messages** | a folder or file changes, text appears in a file, an SMS or iMessage arrives |
 | **Other apps** | [Intermezzo](https://github.com/usenetj23/Intermezzo) and [eNGF](https://github.com/usenetj23/engf) |
@@ -62,11 +62,15 @@ A trigger can run a shortcut, show a notification, read a text aloud on the outp
 - **Undo** one action or a whole batch from the history.
 - **Import from Hazel**, including whole rule libraries.
 
+## With Intermezzo
+
+[Intermezzo](https://github.com/usenetj23/Intermezzo) reminds you to take breaks. autoMate can react when a break begins, ends, is skipped or postponed, when keep-awake turns on or off, and when Intermezzo sees a meeting, a work zone or that you are away. It can start or skip a break, postpone it, pause or resume the timer, and turn keep-awake or the screen light on or off. Intermezzo needs no permission for this.
+
 ## With eNGF
 
 eNGF is a firewall for the Mac by the same author. autoMate can react when protection or Lockdown turns on or off, the profile changes or a new finding appears, and it can turn Lockdown on or off, resume protection, set the mode to ask or deny, and switch the profile.
 
-In eNGF, open **Settings, Data** and allow `engfctl` to read. Commands also need the permission to change protection, except turning Lockdown on. autoMate cannot pause protection, allow everything or change rules.
+In eNGF, open **Settings, Data** and allow `engfctl` to read. Commands also need the permission to change protection and settings that are not locked, except turning Lockdown on, which always works. autoMate cannot pause protection, allow everything or change rules.
 
 ## Menu bar
 
@@ -74,7 +78,7 @@ In eNGF, open **Settings, Data** and allow `engfctl` to read. Commands also need
   <img src="docs/images/menu.png" alt="The menu bar panel: active triggers, switches for folders with rules, Open, Pause, About and Quit" width="288">
 </p>
 
-Pause everything, or turn a single folder off, without opening the window.
+Pause everything, or turn a single folder off, without opening the window. Every option in the app has an **i** next to it that says what it does and how to set it.
 
 ## Install
 
@@ -84,23 +88,26 @@ Pause everything, or turn a single folder off, without opening the window.
 
 To change the language, open **Settings, General**.
 
+Updates come through Sparkle from 0.1.9 on (install 0.1.9 by hand once). In **Settings, About autoMate** choose: check only when asked, check daily and ask, or install automatically (when autoMate quits). A new version also shows up in the menu bar panel. Every update is signed and checked before it is installed.
+
 ## Privacy
 
 Triggers, rules and history stay on your Mac. autoMate connects to the internet only for what you set up:
 
 - **AI** (off by default): writes or repairs a script with a model on your Mac or the server you enter.
 - **Names of photo places** (off by default): rounded coordinates go to Apple.
-- **Map** in the Place trigger: Apple Maps draws it.
+- **Maps** in the Place trigger and the photo-place condition: Apple Maps draws them.
 - **Upload** action: sends files to the address in your rule.
 - **Sync** (off by default): copies the settings to a cloud folder you choose.
+- **Updates**: Sparkle downloads the list of the newest release from GitHub, and the new version only when you update (it asks once whether to check; you can turn it off).
 
 The text of messages is not kept in the history or the logs.
 
 ## Build
 
-Xcode 26 or later. `Support/build-app.sh <path to autoMate.app>` builds the app, and `swift test` runs the tests. The release steps are in [docs/NOTARYZACJA.md](docs/NOTARYZACJA.md) (in Polish).
+Xcode 26 or later. `Support/build-app.sh <path to autoMate.app>` builds the app, and `swift test` runs the tests. A build made this way has no update key, so it does not update itself, and it is signed only on your Mac, so macOS may ask for permissions again after a rebuild.
 
-autoMate uses [Yams](https://github.com/jpsim/Yams) (MIT).
+autoMate uses [Yams](https://github.com/jpsim/Yams) (MIT) and [Sparkle](https://sparkle-project.org) (MIT).
 
 ## Support
 
@@ -121,6 +128,12 @@ The licence does not cover the name autoMate or its icon. Give a changed version
 - **Współpraca z Intermezzo i eNGF**: reakcja na ich stan i wysyłanie poleceń. W eNGF włącz dostęp dla `engfctl` (Ustawienia, Data).
 - **Prywatność**: bez konta, statystyk i własnego serwera. Z internetem łączą się tylko funkcje, które sam ustawisz.
 
+- **Opisy w aplikacji**: przy każdej opcji jest ikona **i** z opisem, co opcja robi i jak ją ustawić.
+
 **Instalacja**: pobierz zip z [wydań](https://github.com/usenetj23/autoMate/releases/latest), przenieś `autoMate.app` do Aplikacji i otwórz. Język zmienisz w zakładce Ogólne w Ustawieniach.
+
+**Aktualizacje** przez Sparkle działają od wersji 0.1.9 (tę jedną zainstaluj ręcznie). W Ustawieniach, w zakładce „O autoMate”, wybierz: sprawdzaj tylko na żądanie, sprawdzaj codziennie i pytaj albo instaluj automatycznie (przy zamknięciu autoMate). Sprawdzanie pobiera z GitHuba tylko listę wydań, a nową wersję dopiero przy aktualizacji; każda aktualizacja jest podpisana i sprawdzana przed instalacją.
+
+**Kompilacja**: `Support/build-app.sh <ścieżka do autoMate.app>`. Taka kompilacja nie ma klucza aktualizacji, więc sama się nie aktualizuje, a po przebudowie macOS może znów pytać o zgody. Korzysta z Yams i Sparkle (licencje MIT).
 
 Program jest darmowy ze wszystkimi funkcjami (donationware), a kod jest na licencji GPL-3.0. Licencja nie obejmuje nazwy ani ikony. Możesz [wesprzeć jego rozwój](https://github.com/sponsors/usenetj23).

@@ -127,6 +127,7 @@ public final class SystemUSBProvider: SystemStateProviding, @unchecked Sendable 
 public final class SystemVolumeProvider: SystemStateProviding, @unchecked Sendable {
     private let lock = NSLock()
     private var observers: [any NSObjectProtocol] = []
+    private static let queue = DispatchQueue(label: "pl.automate.volumes", qos: .utility)
 
     public init() {}
 
@@ -155,7 +156,8 @@ public final class SystemVolumeProvider: SystemStateProviding, @unchecked Sendab
         stop()
         let center = NSWorkspace.shared.notificationCenter
         let tokens = [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification].map { name in
-            center.addObserver(forName: name, object: nil, queue: nil) { _ in onChange() }
+            // Powiadomienia NSWorkspace przychodzą na głównym wątku, a odczyt wolumenów sieciowych potrafi czekać na serwer.
+            center.addObserver(forName: name, object: nil, queue: nil) { _ in Self.queue.async { onChange() } }
         }
         lock.withLock { observers = tokens }
     }

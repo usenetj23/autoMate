@@ -211,18 +211,29 @@ public enum TriggerDetector {
             guard let name = trigger.staticSourceName, let key = Optional(FolderKeys.last(name)),
                   case .string(let before)? = old[key], case .string(let after)? = new[key], before != after,
                   let parsed = FolderKeys.parse(after) else { break }
-            for change in parsed.changes {
-                let event: TriggerEvent = switch change.kind {
-                case .added: .added
-                case .modified: .modified
-                case .removed: .removed
-                }
-                entries.append(Candidate(event, change.path, change.path))
-            }
+            entries += folderCandidates(parsed.changes)
         }
         return (exits + entries)
             .filter { trigger.events.contains($0.event) }
             .map { TriggerFire(triggerID: trigger.id, event: $0.event, itemID: $0.itemID, detail: $0.detail) }
+    }
+
+    /// Najwięcej plików jednego rodzaju zmiany, które odpalają osobno; większa partia (rozpakowane archiwum, synchronizacja) daje
+    /// jedno uruchomienie ze wszystkimi ścieżkami w szczegółach (po jednej w wierszu) zamiast tysięcy kolejnych akcji.
+    static let maxSeparateFolderFires = 20
+
+    private static func folderCandidates(_ changes: [FolderKeys.Change]) -> [Candidate] {
+        let kinds: [(FolderKeys.Change.Kind, TriggerEvent)] = [(.added, .added), (.modified, .modified), (.removed, .removed)]
+        var result: [Candidate] = []
+        for (kind, event) in kinds {
+            let paths = changes.filter { $0.kind == kind }.map(\.path)
+            if paths.count > maxSeparateFolderFires {
+                result.append(Candidate(event, "batch:\(event.rawValue)", paths.joined(separator: "\n")))
+            } else {
+                result += paths.map { Candidate(event, $0, $0) }
+            }
+        }
+        return result
     }
 
     // MARK: - Pomocnicze

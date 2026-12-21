@@ -96,7 +96,7 @@ struct DaemonTests {
     func actionSummaryHidesPayload() {
         #expect(LoggingRunner.summary(.appleScript("do shell script \"tajne\"")) == "applescript")
         #expect(LoggingRunner.summary(.shortcut(name: "Wycisz", input: "tajne")) == "shortcut \"Wycisz\"")
-        #expect(LoggingRunner.summary(.notification(title: "Tytuł", body: "tajne")) == "notify \"Tytuł\"")
+        #expect(LoggingRunner.summary(.notification(title: "Tytuł", body: "tajne")) == "notify")                 // tytuł bywa treścią wiadomości
     }
 
     @Test("porażka akcji trafia do dziennika systemowego także bez --verbose")

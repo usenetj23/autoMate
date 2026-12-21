@@ -8,9 +8,11 @@ public enum FileDuplicateFinder {
         let fm = FileManager.default
         guard let sourceSize = size(source), sourceSize > 0, let names = try? fm.contentsOfDirectory(atPath: folder) else { return nil }
         var sourceHash: String?
+        let sourceIdentity = FileIdentity.of(path: source)
         for name in names.sorted() {
             let candidate = folder + "/" + name
-            if candidate == source || size(candidate) != sourceSize { continue }
+            // Ten sam plik pod inną pisownią ścieżki (wielkość liter, dowiązanie) nie jest swoim duplikatem.
+            if candidate == source || size(candidate) != sourceSize || (sourceIdentity != nil && FileIdentity.of(path: candidate) == sourceIdentity) { continue }
             sourceHash = sourceHash ?? hash(source)
             if let sourceHash, hash(candidate) == sourceHash { return candidate }
         }
@@ -24,7 +26,7 @@ public enum FileDuplicateFinder {
     }
 
     private static func hash(_ path: String) -> String? {
-        guard let handle = FileHandle(forReadingAtPath: path) else { return nil }
+        guard !DatalessFile.isDataless(path), let handle = FileHandle(forReadingAtPath: path) else { return nil }
         defer { try? handle.close() }
         var hasher = SHA256()
         while let chunk = try? handle.read(upToCount: 1_048_576), !chunk.isEmpty { hasher.update(data: chunk) }

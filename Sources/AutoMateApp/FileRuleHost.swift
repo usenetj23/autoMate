@@ -104,6 +104,14 @@ public actor FileRuleHost {
         return target.runNow(folderID: folderID, dryRun: dryRun || folder.previewOnly)
     }
 
+    /// Wskazane pliki folderu (akcja Skrótów). Działający silnik przetwarza je na swojej kolejce (bez wyścigu ze skanem); bez
+    /// silnika (pauza, host niewystartowany) powstaje jednorazowy silnik dla tego folderu. Pauzę rozstrzyga wywołujący.
+    public func process(paths: [String], in folder: WatchedFolder, dryRun: Bool) -> [RuleRunResult] {
+        let resolved = resolvedFolders().folders.first { $0.id == folder.id } ?? folder
+        let target = engine ?? makeEngine([resolved])
+        return target.process(paths: paths, folderID: folder.id, dryRun: dryRun || resolved.previewOnly)
+    }
+
     /// Test jednej reguły: podgląd (bez zmian) na kopii folderu z samą tą regułą, niezależnie od stanu silnika, pauzy i reguł wyżej.
     public func previewRule(in folder: WatchedFolder) -> [RuleRunResult] {
         makeEngine([folder]).runNow(folderID: folder.id, dryRun: true)

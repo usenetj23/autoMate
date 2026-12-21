@@ -58,6 +58,9 @@ public final class SystemEngfProvider: SystemStateProviding, @unchecked Sendable
 
     public func state() -> [StateKey: StateValue] { EngfStatus.values(read()) }
 
+    /// Status w JSON ma kilka kilobajtów; więcej to błąd programu, nie stan.
+    static let maxStatusBytes = 262_144
+
     private func read() -> EngfStatus? {
         guard FileManager.default.isExecutableFile(atPath: executable) else { return nil }
         let process = Process(), output = Pipe()
@@ -66,13 +69,15 @@ public final class SystemEngfProvider: SystemStateProviding, @unchecked Sendable
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
         guard (try? process.run()) != nil else { return nil }
-        // Zawieszony program nie może zatrzymać odczytu: po `limit` jest kończony, a `readToEnd` dostaje koniec pliku.
+        // Zawieszony program nie może zatrzymać odczytu: po `limit` jest kończony. Wyjście z limitem, a proces potomny trzymający
+        // potok nie zawiesza odczytu (`CappedPipeReader`).
+        let reader = CappedPipeReader(output.fileHandleForReading, limit: Self.maxStatusBytes)
         let stop = DispatchWorkItem { process.terminate() }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: stop)
-        let data = (try? output.fileHandleForReading.readToEnd()) ?? nil
         process.waitUntilExit()
         stop.cancel()
-        guard process.terminationStatus == 0, let data else { return nil }
+        let data = reader.finish()
+        guard process.terminationStatus == 0, !reader.wasTruncated else { return nil }
         return try? JSONDecoder().decode(EngfStatus.self, from: data)
     }
 

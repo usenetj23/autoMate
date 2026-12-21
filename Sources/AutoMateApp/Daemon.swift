@@ -89,7 +89,7 @@ public actor Daemon {
                     debounce: .zero, provider: SystemPressureProvider()),
                 IntermezzoAdaptiveSource(publisher: SystemIntermezzoPublisher(), legacy: IntermezzoSource(probe: SystemIntermezzoProbe())),
                 SystemStateSource(id: "engf", keys: EngfKeys.all, debounce: .zero, provider: SystemEngfProvider()),
-                MessagesSource(provider: SystemMessagesProvider(), watcher: SystemFolderWatcher()),
+                MessagesSource(provider: SystemMessagesProvider(), watcher: SystemFolderWatcher(reportsFiles: false)),
                 BLENearbySource(
                     matches: Dictionary(uniqueKeysWithValues: triggers.compactMap { t -> (String, BLENearbyMatch)? in
                         guard case .bleNearby(let match) = t.kind, let name = t.staticSourceName else { return nil }
@@ -99,7 +99,11 @@ public actor Daemon {
                 FileContentSource(
                     rules: Dictionary(uniqueKeysWithValues: triggers.compactMap { t -> (String, FileContentRule)? in
                         guard case .fileContent(let path, let pattern) = t.kind, let name = t.staticSourceName else { return nil }
-                        return (name, FileContentRule(path: path, matches: { pattern.matches($0) }))
+                        // Przy „jest równy” pomijamy białe znaki na brzegach: pliki zwykle kończą się nową linią.
+                        let trims = pattern.mode == .equals
+                        return (name, FileContentRule(path: path, matches: {
+                            pattern.matches(trims ? $0.trimmingCharacters(in: .whitespacesAndNewlines) : $0)
+                        }))
                     }),
                     watcher: SystemFolderWatcher()),
                 PlaceSource(
@@ -107,7 +111,7 @@ public actor Daemon {
                         guard case .place(let region) = t.kind, let name = t.staticSourceName else { return nil }
                         return (name, region)
                     }),
-                    provider: SystemPlaceMonitor(), gate: locationGate),
+                    provider: SystemPlaceMonitor(), gate: locationGate(key: "places")),
                 SystemStateSource(
                     id: "resource", keys: [SystemResourceProvider.memoryKey, SystemResourceProvider.diskKey],
                     debounce: .zero, provider: SystemResourceProvider()),
@@ -154,22 +158,22 @@ public actor Daemon {
         })
         return TimeSource(
             id: "sun", schedules: schedules, environment: SystemSunEnvironment(location: location),
-            requires: [.location], gate: locationGate)
+            requires: [.location], gate: locationGate(key: "sun"))
     }
 
     /// Zgoda na lokalizację dla słońca i miejsc: bez zgody odmowa, przy nieustalonej status „czeka” i ponowienie startu
     /// po odpowiedzi użytkownika.
-    static let locationGate: @Sendable (@escaping @Sendable () -> Void) throws -> Void = { retry in
+    static func locationGate(key: String) -> @Sendable (@escaping @Sendable () -> Void) throws -> Void { { retry in
         let location = LocationService.shared
         switch location.authorization {
         case .granted: location.ensureStarted()
         case .denied: throw SourceError.denied(.location)
         case .undetermined:
             location.ensureStarted()
-            location.onceOnAuthorizationChange(retry)
+            location.onceOnAuthorizationChange(key: key, retry)
             throw SourceError.unavailable(L("oczekiwanie na zgodę na lokalizację"))
         }
-    }
+    } }
 
     /// Źródło kalendarza liczy dopasowania z `config.yaml` i te skompilowane z wyzwalaczy.
     static func calendarSource(

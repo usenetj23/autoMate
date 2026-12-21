@@ -131,3 +131,27 @@ private struct FixedText: ContentExtracting {
         #expect(RuleSchema.problem(for: Condition(.contentField, .containsField, .text("x"), key: "zła nazwa")) != nil)
     }
 }
+
+private final class CountingText: ContentExtracting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var calls = 0
+    var count: Int { lock.withLock { calls } }
+    func text(at path: String, snapshot: FileSnapshot) -> String? { lock.withLock { calls += 1 }; return "faktura" }
+}
+
+@Suite struct CostlyConditionTests {
+    @Test func contentsAreNotReadWhenCheapConditionsAlreadyDecide() throws {
+        let box = try FSBox(); defer { box.cleanup() }
+        let file = try box.file("in/zdjecie.jpg")
+        let reader = CountingText()
+        let rule = FileRule(name: "Faktury PDF", conditions: .group(.all, [
+            .leaf(Condition(.fileExtension, .equals, .text("pdf"))), .leaf(Condition(.contents, .contains, .text("faktura"))),
+        ]), actions: [.addTags(["f"])])
+        let processor = FileRuleProcessor(operations: FSBoxOperations(trashFolder: box.path("kosz")), history: try FileHistoryStore(path: ":memory:"),
+                                          contents: reader)
+        var reserved = Set<String>()
+        let result = processor.process(path: file, in: WatchedFolder(path: box.path("in"), previewOnly: false, rules: [rule]), dryRun: false, reserved: &reserved)
+        #expect(result.matched.isEmpty)
+        #expect(reader.count == 0)                                                              // rozszerzenie rozstrzygnęło, OCR nie ruszył
+    }
+}

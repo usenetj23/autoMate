@@ -57,18 +57,60 @@ public struct FilePlanner: Sendable {
     public let renderer: PatternRenderer
     /// Czy w folderze jest plik o identycznej treści co `source` (ścieżka tego pliku albo `nil`); wołane tylko przy opcji „odrzuć duplikat”.
     public let duplicateOf: @Sendable (_ source: String, _ folder: String) -> String?
+    /// Czy dwie ścieżki wskazują ten sam element na dysku (urządzenie + i-węzeł), niezależnie od pisowni: wielkość liter na APFS bez
+    /// rozróżniania, dowiązania, `..`. Planer porównuje nim cel z przenoszonym plikiem i jego folderami nadrzędnymi.
+    public let sameItem: @Sendable (_ a: String, _ b: String) -> Bool
+    /// Katalog domowy z Koszem (`~/.Trash`) dla „usuń z Kosza”; testy podają piaskownicę.
+    public let trashHome: String
 
     /// `exists` odpowiada, czy ścieżka jest zajęta (także przez zerwany symlink).
     public init(
         exists: @escaping @Sendable (String) -> Bool, renderer: PatternRenderer = PatternRenderer(),
-        duplicateOf: @escaping @Sendable (String, String) -> String? = { FileDuplicateFinder.find($0, inFolder: $1) }
+        duplicateOf: @escaping @Sendable (String, String) -> String? = { FileDuplicateFinder.find($0, inFolder: $1) },
+        sameItem: @escaping @Sendable (String, String) -> Bool = FilePlanner.sameItemOnDisk, trashHome: String = NSHomeDirectory()
     ) {
+        self.trashHome = trashHome
         self.exists = exists
         self.renderer = renderer
         self.duplicateOf = duplicateOf
+        self.sameItem = sameItem
+    }
+
+    public static func sameItemOnDisk(_ a: String, _ b: String) -> Bool {
+        guard let first = FileIdentity.of(path: a) else { return false }
+        return FileIdentity.of(path: b) == first
+    }
+
+    private func isSame(_ a: String, _ b: String) -> Bool { a == b || sameItem(a, b) }
+
+    /// `folder` to `path` albo jeden z jego folderów nadrzędnych (sprawdzane po tożsamości, nie po tekście).
+    private func contains(_ folder: String, _ path: String) -> Bool {
+        var parent = (path as NSString).deletingLastPathComponent
+        while !parent.isEmpty, parent != "/" {
+            if isSame(parent, folder) { return true }
+            parent = (parent as NSString).deletingLastPathComponent
+        }
+        return false
     }
 
     /// `reserved` to ścieżki zajęte przez wcześniejsze plany w tym samym przebiegu (kolizje między plikami podglądu).
+    /// Plik już w swoim podfolderze (przy obserwowaniu podfolderów): bez tego zagnieżdżałby się w nieskończoność. Ze znanym
+    /// folderem obserwowanym porównanie jest dokładne (cel liczony od niego); sama końcówka ścieżki myliła obcy folder o tej
+    /// samej nazwie z podfolderem sortowania.
+    private func isAlreadySorted(_ state: State, pattern: FilePattern, now: Date, renderedTarget: String) -> Bool {
+        let relative = String(renderedTarget.dropFirst(state.folder.count + 1))
+        guard let root = state.root, state.folder.hasPrefix(root + "/") else { return state.folder.hasSuffix("/" + relative) }
+        // Folder, z którego sortowano, leży tyle poziomów wyżej, ile członów ma wzorzec (`{year}/{month}` = 2); sprawdzamy, czy
+        // posortowanie z niego dałoby właśnie bieżący folder. Działa także głębiej niż w samym folderze obserwowanym.
+        let levels = pattern.raw.split(separator: "/").count
+        var origin = state.folder
+        for _ in 0..<levels { origin = (origin as NSString).deletingLastPathComponent }
+        guard origin == root || origin.hasPrefix(root + "/"),
+              let fromOrigin = try? renderer.renderDestination(FilePattern(origin + "/" + pattern.raw), for: state.snapshot, now: now)
+        else { return false }
+        return state.folder == fromOrigin
+    }
+
     public func plan(_ rule: FileRule, for snapshot: FileSnapshot, now: Date, reserved: inout Set<String>, watchedRoot: String? = nil) -> [PlannedAction] {
         var state = State(path: snapshot.path, snapshot: snapshot)
         state.root = watchedRoot
@@ -139,7 +181,7 @@ public struct FilePlanner: Sendable {
             return PlannedAction(action: action, status: .willRun, source: source)
 
         case .deleteFromTrash:
-            guard TrashLocation.contains(source) else { return blocked(L("Trwale można usuwać tylko elementy, które już leżą w Koszu.")) }
+            guard TrashLocation.contains(source, home: trashHome) else { return blocked(L("Trwale można usuwać tylko elementy, które już leżą w Koszu.")) }
             return PlannedAction(action: action, status: .willRun, source: source, note: L("nieodwracalne"))
 
         case .setColorLabel(let label):
@@ -174,9 +216,9 @@ public struct FilePlanner: Sendable {
             if state.folder.contains("{") || state.folder.contains("}") { return blocked(L("Folder pliku zawiera nawiasy klamrowe, których wzorzec nie umie obsłużyć.")) }
             let target: String
             do { target = try renderer.renderDestination(FilePattern(state.folder + "/" + pattern.raw), for: state.snapshot, now: now) } catch { return blocked("\(error)") }
-            let relative = String(target.dropFirst(state.folder.count + 1))
-            // plik już w swoim podfolderze (np. przy obserwowaniu podfolderów): bez zmian, inaczej zagnieżdżałby się w nieskończoność
-            if state.folder == target || state.folder.hasSuffix("/" + relative) { return PlannedAction(action: action, status: .noChange(L("Plik już leży w tym podfolderze.")), source: source) }
+            if state.folder == target || isAlreadySorted(state, pattern: pattern, now: now, renderedTarget: target) {
+                return PlannedAction(action: action, status: .noChange(L("Plik już leży w tym podfolderze.")), source: source)
+            }
             return place(action, &state, folder: target, conflict: .number, options: PlacementOptions(), moving: true, reserved: &reserved)
 
         case .importToPhotos(let album):
@@ -247,8 +289,20 @@ public struct FilePlanner: Sendable {
             folder = rawFolder + "/" + state.folder.dropFirst(root.count + 1)            // ścieżka względem obserwowanego folderu
         }
         let wanted = folder + "/" + state.fileName
+        // Cel po uwzględnieniu „zachowaj folder nadrzędny / ścieżkę względną” albo zapisany inną pisownią to ten sam folder, w którym
+        // plik już leży: przeniesienie nic nie zmienia, a kopia w tym samym miejscu jest zablokowana (inaczej kolizja „z samym sobą”
+        // wyrzucała plik do Kosza albo nadawała mu numer).
+        if isSame(folder, state.folder) || isSame(wanted, source) {
+            return moving
+                ? PlannedAction(action: action, status: .noChange(L("Plik już jest w folderze docelowym.")), source: source)
+                : PlannedAction(action: action, status: .blocked(L("Kopia w tym samym folderze nadpisałaby nazwę: użyj zmiany nazwy.")), source: source)
+        }
         let creates = !exists(folder)
+        // Przy kopii „odrzucenie” znaczy „nie kopiuj”: oryginał ma zostać na miejscu, więc nigdy nie idzie do Kosza.
         if options.throwAwayDuplicate, let duplicate = duplicateOf(source, folder) {
+            guard moving else {
+                return PlannedAction(action: action, status: .skipped(L("W folderze docelowym jest już taki sam plik „\((duplicate as NSString).lastPathComponent)”.")), source: source)
+            }
             return PlannedAction(action: action, status: .willRun, source: source, note: L("duplikat „\((duplicate as NSString).lastPathComponent)”: nowy plik idzie do Kosza"), discardsSource: true)
         }
         let target: String
@@ -257,8 +311,13 @@ public struct FilePlanner: Sendable {
             switch conflict {
             case .skip:
                 return PlannedAction(action: action, status: .skipped(L("W folderze docelowym jest już „\(state.fileName)”.")), source: source)
+            case .throwAway where !moving:
+                return PlannedAction(action: action, status: .skipped(L("W folderze docelowym jest już „\(state.fileName)”.")), source: source)
             case .throwAway:
                 return PlannedAction(action: action, status: .willRun, source: source, note: L("w celu jest już „\(state.fileName)”: nowy plik idzie do Kosza"), discardsSource: true)
+            case .replace where contains(wanted, source):
+                // Zastąpienie folderu, w którym leży przenoszony plik, wyrzuciłoby do Kosza ten plik razem z sąsiadami.
+                return PlannedAction(action: action, status: .blocked(L("Cel „\(state.fileName)” zawiera przenoszony plik: nie można go zastąpić.")), source: source)
             case .replace where exists(wanted) && !reserved.contains(wanted) && wanted != source:
                 target = wanted
                 replaces = wanted

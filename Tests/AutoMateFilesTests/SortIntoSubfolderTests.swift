@@ -50,6 +50,26 @@ private struct Rig {
         #expect(entry.undoable && entry.action == "sortIntoSubfolder")
     }
 
+    /// Podfolder o nazwie celu na dowolnym poziomie uchodzi za posortowany: „bez zmian” jest bezpieczne, zagnieżdżanie nie.
+    @Test func aFileAlreadyInItsSortFolderStaysPutAtAnyDepth() throws {
+        let rig = try Rig(); defer { rig.box.cleanup() }
+        let sorted = try rig.box.file("in/pdf/a.pdf", "A")
+        let elsewhere = try rig.box.file("in/stare/pdf/b.pdf", "B")
+        let rule = FileRule(name: "Sortuj", actions: [.sortIntoSubfolder(FilePattern("{extension}"))])
+        var reserved = Set<String>()
+        let root = rig.box.path("in")
+        let first = rig.planner.plan(rule, for: try SystemFileAttributes().read(path: sorted), now: Date(), reserved: &reserved, watchedRoot: root)
+        let second = rig.planner.plan(rule, for: try SystemFileAttributes().read(path: elsewhere), now: Date(), reserved: &reserved, watchedRoot: root)
+        #expect(first[0].status != .willRun)                                             // już w in/pdf
+        #expect(second[0].status != .willRun)                                            // in/stare/pdf: posortowany z in/stare
+        let deeper = try rig.box.file("in/Inne/pdf/c.pdf", "C")                            // posortowany w podfolderze głębiej
+        let third = rig.planner.plan(rule, for: try SystemFileAttributes().read(path: deeper), now: Date(), reserved: &reserved, watchedRoot: root)
+        #expect(third[0].status != .willRun)
+        let unsorted = try rig.box.file("in/pdf/stare/d.pdf", "D")                          // „pdf” wyżej, ale tu nieposortowany
+        let fourth = rig.planner.plan(rule, for: try SystemFileAttributes().read(path: unsorted), now: Date(), reserved: &reserved, watchedRoot: root)
+        #expect(fourth[0].status == .willRun && fourth[0].destination == rig.box.path("in/pdf/stare/pdf/d.pdf"))
+    }
+
     @Test func aCollisionInTheSubfolderGetsANumberAndNothingIsOverwritten() throws {
         let rig = try Rig(); defer { rig.box.cleanup() }
         try rig.box.file("in/pdf/raport.pdf", "STARY")

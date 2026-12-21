@@ -16,6 +16,7 @@ struct FileHistoryView: View {
                     Text("Błędy").tag(HistoryStatus?.some(.failed))
                     Text("Cofnięte").tag(HistoryStatus?.some(.undone))
                 }
+                .infoTip(L("Zawęża historię do wpisów o wybranym stanie. „Podglądy” to akcje zaplanowane w trybie podglądu, które niczego nie zmieniły."))
                 if let message = model.message { Text(message).font(.callout).foregroundStyle(.secondary) }
             }
             if model.batches.isEmpty { Section { Text("Historia jest pusta.").foregroundStyle(.secondary) } }

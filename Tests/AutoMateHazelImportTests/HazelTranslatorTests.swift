@@ -271,7 +271,7 @@ private func single(_ rule: ArchiveValue) throws -> (FileRule, [HazelImportNote]
             let (r, notes) = try single(rule("R", [extensionIs("plist")], [moveTo(raw)]))
             #expect(!r.enabled && notes.contains { $0.severity == .blocking && $0.message.contains("chronionym") }, "\(raw)")
         }
-        for raw in ["~/Library/CloudStorage/OneDrive-Osobisty/Inbox", "~/Library/Mobile Documents/com~apple~CloudDocs/X", "~/Downloads/zips", "/Volumes/NAS/Archiwum"] {
+        for raw in ["~/Library/CloudStorage/Chmura-Osobista/Inbox", "~/Library/Mobile Documents/com~apple~CloudDocs/X", "~/Downloads/zips", "/Volumes/NAS/Archiwum"] {
             let (r, _) = try single(rule("R", [extensionIs("pdf")], [moveTo(raw)]))
             #expect(r.enabled, "\(raw)")
         }

@@ -110,8 +110,11 @@ public final class UndoCoordinator: @unchecked Sendable {
     private func undoUnarchive(_ entry: HistoryEntry, id: Int64) -> UndoResult {
         guard let extracted = entry.destinationPath, !extracted.isEmpty else { return refuse(id, L("Wpis nie zna folderu po rozpakowaniu.")) }
         if let problem = identityProblem(entry, at: extracted) { return refuse(id, problem) }
+        if Self.hasItemsChanged(in: extracted, after: entry.timestamp) {
+            return refuse(id, L("W wypakowanym folderze są pliki zmienione po rozpakowaniu: cofnięcie zabrałoby je do Kosza. Przenieś je albo usuń folder ręcznie."))
+        }
         do { _ = try operations.trash(extracted) } catch { return fail(id, error) }
-        _ = try? history.forgetPath(extracted)
+        _ = try? history.forgetRemovedFile(extracted)
         return finish(id, L("wypakowany folder przeniesiono do Kosza"))
     }
 
@@ -220,7 +223,7 @@ public final class UndoCoordinator: @unchecked Sendable {
     }
 
     /// Czy folder obejmuje ścieżkę: plik bezpośrednio w nim albo w podfolderze w granicach głębokości.
-    static func covers(_ folder: WatchedFolder, path: String) -> Bool {
+    public static func covers(_ folder: WatchedFolder, path: String) -> Bool {
         let root = ((folder.path as NSString).expandingTildeInPath as NSString).standardizingPath
         let parent = ((path as NSString).deletingLastPathComponent as NSString).standardizingPath
         if parent == root { return true }
@@ -230,6 +233,25 @@ public final class UndoCoordinator: @unchecked Sendable {
     }
 
     // MARK: - Wyniki
+
+    /// Zapas na zaokrąglenie dat plików i czas samego rozpakowania.
+    static let unpackSlack: TimeInterval = 60
+    static let maxCheckedItems = 10_000
+
+    /// Czy ktoś dopisał lub zmienił coś w folderze po rozpakowaniu (data zmiany lub dodania późniejsza niż wpis historii).
+    static func hasItemsChanged(in folder: String, after date: Date) -> Bool {
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .addedToDirectoryDateKey]
+        guard let items = FileManager.default.enumerator(at: URL(fileURLWithPath: folder), includingPropertiesForKeys: keys) else { return false }
+        let limit = date.addingTimeInterval(unpackSlack)
+        var checked = 0
+        for case let url as URL in items {
+            checked += 1
+            if checked > maxCheckedItems { return true }                  // za dużo, by sprawdzić: ostrożnie odmawiamy
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            if [values?.contentModificationDate, values?.addedToDirectoryDate].contains(where: { ($0 ?? .distantPast) > limit }) { return true }
+        }
+        return false
+    }
 
     private func refuse(_ id: Int64?, _ message: String) -> UndoResult { UndoResult(entryID: id, status: .refused, message: message) }
 

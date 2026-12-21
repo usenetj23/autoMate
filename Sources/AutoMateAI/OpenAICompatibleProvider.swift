@@ -49,7 +49,7 @@ public struct OpenAICompatibleProvider: AIProvider {
                                   timeout: TimeInterval = 15) async throws -> [String] {
         var request = URLRequest(url: try url(of: endpoint, appending: "models"), timeoutInterval: timeout)
         request.httpMethod = "GET"
-        applyKey(apiKey, to: &request)
+        try applyKey(apiKey, for: endpoint, to: &request)
         let data = try await fetch(request, session: session)
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let items = root["data"] as? [[String: Any]] else { throw AIError.badResponse("empty") }
@@ -63,7 +63,7 @@ public struct OpenAICompatibleProvider: AIProvider {
         var urlRequest = URLRequest(url: try Self.url(of: endpoint, appending: "chat/completions"), timeoutInterval: timeout)
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        Self.applyKey(apiKey, to: &urlRequest)
+        try Self.applyKey(apiKey, for: endpoint, to: &urlRequest)
         urlRequest.httpBody = try body(request, withSchema: withSchema)
         let data = try await Self.fetch(urlRequest, session: session)
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -98,16 +98,25 @@ public struct OpenAICompatibleProvider: AIProvider {
         return url
     }
 
-    private static func applyKey(_ key: String?, to request: inout URLRequest) {
-        if let key, !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+    private static func applyKey(_ key: String?, for endpoint: AIEndpoint.Parsed, to request: inout URLRequest) throws {
+        guard let key, !key.isEmpty else { return }
+        guard endpoint.allowsKey else { throw AIError.keyNeedsHTTPS }
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
     }
 
     /// The body of a successful answer; every failure is turned into an `AIError` that carries no secrets.
     private static func fetch(_ request: URLRequest, session: URLSession) async throws -> Data {
         do {
-            let (data, response) = try await session.data(for: request)
+            // Strumieniowo z limitem: zepsuty albo złośliwy serwer nie zmusi programu do wczytania gigabajtów do pamięci.
+            let limit = maxAnswerBytes + 2_000
+            let (bytes, response) = try await session.bytes(for: request)
+            if response.expectedContentLength > Int64(limit) { throw AIError.badResponse("too large") }
+            var data = Data()
+            for try await byte in bytes {
+                data.append(byte)
+                if data.count > limit { throw AIError.badResponse("too large") }
+            }
             try Task.checkCancellation()
-            guard data.count <= maxAnswerBytes + 2_000 else { throw AIError.badResponse("too large") }
             switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
             case 200..<300: return data
             case 401, 403: throw AIError.unauthorized

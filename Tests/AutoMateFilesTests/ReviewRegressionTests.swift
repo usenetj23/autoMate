@@ -33,6 +33,23 @@ private final class CountingRunner: FileProcessRunning, @unchecked Sendable {
     }
 }
 
+/// Skrót/skrypt, który zmienia plik w miejscu, a jego praca trwa (zegar idzie naprzód).
+private final class InPlaceRunner: FileProcessRunning, @unchecked Sendable {
+    private let lock = NSLock()
+    private(set) var calls = 0
+    let wall: Wall
+    var target = ""
+    var atomic = false
+    init(wall: Wall) { self.wall = wall }
+    func run(_ executable: String, _ arguments: [String], timeout: TimeInterval) throws -> FileProcessResult {
+        lock.withLock { calls += 1 }
+        wall.advance(2)
+        try? Data("przetworzone".utf8).write(to: URL(fileURLWithPath: target), options: atomic ? .atomic : [])
+        try? FileManager.default.setAttributes([.modificationDate: wall.date], ofItemAtPath: target)
+        return FileProcessResult(status: 0, output: "", timedOut: false)
+    }
+}
+
 private let folderID = UUID(uuidString: "55555555-5555-5555-5555-555555555555")!
 
 private struct Rig {
@@ -99,6 +116,25 @@ private struct Rig {
         rig.wall.advance(7_200)
         engine.rescanAll(); engine.drain()
         #expect(rig.runner.calls == 2)
+        engine.stop()
+    }
+
+    // Pętla: akcja zmieniająca plik w miejscu (skrypt, Skrót) nie może uruchamiać reguły w kółko.
+    @Test(arguments: [false, true])
+    func anActionThatChangesTheFileInPlaceDoesNotRunAgainOnItsOwnResult(atomic: Bool) throws {
+        let rig = try Rig(); defer { rig.box.cleanup() }
+        let path = try rig.oldFile("in/a.heic")
+        let runner = InPlaceRunner(wall: rig.wall); runner.target = path; runner.atomic = atomic   // atomowo = nowy i-węzeł
+        let wall = rig.wall, operations = rig.operations, history = rig.history
+        let executor = FileActionExecutor(operations: operations, runner: runner, history: history, now: { wall.date })
+        let processor = FileRuleProcessor(operations: operations, executor: executor, history: history, now: { wall.date })
+        let rule = FileRule(name: "Konwersja", conditions: .always, actions: [.runShortcut(name: "Convert")])
+        let engine = FileRuleEngine(folders: [rig.folder([rule])], processor: processor, operations: operations, history: history,
+                                    watcher: rig.watcher, environment: Environment(), now: { wall.date })
+        engine.start(); engine.drain()
+        rig.wall.advance(30)
+        engine.rescanAll(); engine.drain(); engine.rescanAll(); engine.drain()
+        #expect(runner.calls == 1)
         engine.stop()
     }
 

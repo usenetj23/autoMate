@@ -41,8 +41,11 @@ struct CalendarEditorSection: View {
             Picker("Tytuł", selection: $editor.calendarTitleMode) {
                 ForEach(TextPattern.Mode.allCases, id: \.self) { Text($0.label).tag($0) }
             }
+            .infoTip(L("Jak porównać tytuł wydarzenia ze wzorcem: zawiera, zaczyna się od, jest równy albo wyrażenie regularne (regex). Wielkość liter nie ma znaczenia."))
             TextField("Wzorzec", text: $editor.calendarTitleValue, prompt: Text("puste = wszystkie wydarzenia"))
+                .infoTip(L("Tekst, którego szukasz w tytule, np. „Daily” albo „Spotkanie”. Kliknięcie wydarzenia na liście niżej wstawia jego tytuł. Pasujące wydarzenia są podświetlone."))
             Toggle("Także wydarzenia całodniowe", isOn: $editor.includeAllDay)
+                .infoTip(L("Włączone: wydarzenia na cały dzień (urlopy, urodziny) też odpalają wyzwalacz. Domyślnie są pomijane."))
         }
     }
 
@@ -85,7 +88,9 @@ struct CalendarEditorSection: View {
     private var offsetsSection: some View {
         Section {
             NumericTextField(editor: editor, field: .startOffset)
+                .infoTip(L("O ile minut przesunąć zdarzenie „Start” względem początku wydarzenia. Wartość dodatnia opóźnia, 0 to dokładnie na początku."))
             NumericTextField(editor: editor, field: .endOffset)
+                .infoTip(L("O ile minut przesunąć zdarzenie „Koniec” względem końca wydarzenia: ujemne przed końcem, dodatnie po nim, 0 dokładnie na końcu."))
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Ujemne = przed czasem: −5 uruchamia skrót 5 minut przed startem.")

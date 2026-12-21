@@ -87,7 +87,10 @@ public struct TimeSchedule: Hashable, Sendable, MomentSchedule {
         for offset in 0...8 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: firstDay),
                   weekdays.contains(Self.isoWeekday(of: day, calendar: calendar)) else { continue }
-            for minute in minutes {
+            // Dziś terminy sprzed `after` pomijamy bez pytania kalendarza („co minutę” to inaczej 1440 obliczeń dat przy każdym
+            // terminie). Zapas 2 h pokrywa przesunięcie zegara przy zmianie czasu; dokładne porównanie robi pętla.
+            let skip = offset == 0 ? Self.firstCandidate(in: minutes, after: after, dayStart: day) : 0
+            for minute in minutes[skip...] {
                 guard let moment = calendar.date(
                     bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day,
                     matchingPolicy: .nextTime, repeatedTimePolicy: policy, direction: .forward)
@@ -96,6 +99,19 @@ public struct TimeSchedule: Hashable, Sendable, MomentSchedule {
             }
         }
         return nil
+    }
+
+    static let clockShiftMargin = 120
+
+    /// Indeks pierwszej minuty doby, która może wypaść po `after` (wyszukiwanie binarne na rosnącej liście).
+    static func firstCandidate(in minutes: [Int], after: Date, dayStart: Date) -> Int {
+        let elapsed = Int(after.timeIntervalSince(dayStart) / 60) - clockShiftMargin
+        var low = 0, high = minutes.count
+        while low < high {
+            let middle = (low + high) / 2
+            if minutes[middle] < elapsed { low = middle + 1 } else { high = middle }
+        }
+        return min(low, minutes.count)
     }
 
     /// Minuty doby, w których harmonogram wypada (rosnąco).

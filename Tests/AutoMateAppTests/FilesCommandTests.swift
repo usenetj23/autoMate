@@ -120,6 +120,21 @@ private struct NoVolumes: VolumeListing { func mountedVolumes() -> [MountedVolum
         #expect(box.exists("archiwum/nowy.txt"))
     }
 
+    @Test func baselineFollowsTheFoldersSubfolderDepth() throws {
+        let box = try Box(); defer { box.cleanup() }
+        var folder = box.folder(preview: false)
+        folder.recursionDepth = 1
+        try box.write([folder])
+        let nested = try box.file("in/sub/zagniezdzony.txt")
+        try box.file("in/sub/glebiej/poza.txt")                                              // poziom 2: poza zasięgiem
+        let marked = box.run(.baseline(folder: nil))
+        #expect(marked.lines.contains { $0.contains("zapisano 3 znaczników") }, "\(marked.lines)")   // „sub”, „sub/glebiej” i plik w „sub”
+        let history = try FileHistoryStore(path: box.history.path)
+        var reserved = Set<String>()
+        let result = FileRuleProcessor(history: history).process(path: nested, in: folder, dryRun: false, reserved: &reserved)
+        #expect(result.matched.isEmpty && box.exists("in/sub/zagniezdzony.txt"))
+    }
+
     @Test func aFolderCanBeChosenByPathOrIdPrefixAndUnknownOnesAreRejected() throws {
         let box = try Box(); defer { box.cleanup() }
         let id = UUID(uuidString: "ABCDEF12-0000-0000-0000-000000000000")!

@@ -11,7 +11,7 @@ struct AddTriggerView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Dodaj wyzwalacz").font(.title2.weight(.semibold))
+                    Text("Nowy wyzwalacz").font(.title2.weight(.semibold))
                     Text("Wybierz, na co autoMate ma reagować. Typu nie da się później zmienić.")
                         .font(.callout)
                         .foregroundStyle(.secondary)

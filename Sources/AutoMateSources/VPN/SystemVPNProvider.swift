@@ -33,13 +33,23 @@ public final class SystemVPNProvider: VPNConnectionProviding, @unchecked Sendabl
 
     public init() {}
 
+    /// Obiekty SystemConfiguration trzymają dostawcę do własnego zwolnienia: callback zakolejkowany tuż przed `teardown` nie
+    /// trafi na zwolniony obiekt. Cykl przerywa `teardown` (zdejmuje i zwalnia te obiekty).
+    private static let retainInfo: @convention(c) (UnsafeRawPointer) -> UnsafeRawPointer = { info in
+        _ = Unmanaged<SystemVPNProvider>.fromOpaque(info).retain()
+        return info
+    }
+    private static let releaseInfo: @convention(c) (UnsafeRawPointer) -> Void = { info in
+        Unmanaged<SystemVPNProvider>.fromOpaque(info).release()
+    }
+
     public func start(onChange: @escaping @Sendable () -> Void) throws {
         try queue.sync {
             teardown()                                   // ponowne start() nie zostawia starej sesji
             let info = Unmanaged.passUnretained(self).toOpaque()
 
             var prefsContext = SCPreferencesContext(
-                version: 0, info: info, retain: nil, release: nil, copyDescription: nil)
+                version: 0, info: info, retain: Self.retainInfo, release: Self.releaseInfo, copyDescription: nil)
             guard let preferences = SCPreferencesCreate(nil, "autoMate.vpn" as CFString, nil),
                   SCPreferencesSetCallback(preferences, { _, _, info in
                       guard let info else { return }
@@ -48,7 +58,7 @@ public final class SystemVPNProvider: VPNConnectionProviding, @unchecked Sendabl
             else { throw SourceError.unavailable("SCPreferences") }
 
             var storeContext = SCDynamicStoreContext(
-                version: 0, info: info, retain: nil, release: nil, copyDescription: nil)
+                version: 0, info: info, retain: Self.retainInfo, release: Self.releaseInfo, copyDescription: nil)
             guard let store = SCDynamicStoreCreate(nil, "autoMate.vpn" as CFString, { _, _, info in
                       guard let info else { return }
                       Unmanaged<SystemVPNProvider>.fromOpaque(info).takeUnretainedValue().notify()
@@ -153,7 +163,7 @@ public final class SystemVPNProvider: VPNConnectionProviding, @unchecked Sendabl
         var context = SCNetworkConnectionContext(
             version: 0,
             info: Unmanaged.passUnretained(self).toOpaque(),
-            retain: nil, release: nil, copyDescription: nil)
+            retain: Self.retainInfo, release: Self.releaseInfo, copyDescription: nil)
         guard let connection = SCNetworkConnectionCreateWithServiceID(nil, serviceID as CFString, { _, _, info in
             guard let info else { return }
             Unmanaged<SystemVPNProvider>.fromOpaque(info).takeUnretainedValue().notify()

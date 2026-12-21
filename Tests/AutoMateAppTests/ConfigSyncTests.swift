@@ -46,13 +46,76 @@ import Testing
 
     @Test func importedFileRulesWithCodeAreDisabledAndNewFoldersStartInPreview() throws {
         let script = FileRule(name: "Skrypt", actions: [.runScript(ScriptAction(language: .shell, body: .inline("echo hi")))])
-        let plain = FileRule(name: "Zwykła", actions: [.trash])
+        let plain = FileRule(name: "Zwykła", actions: [.setColorLabel(ColorLabel(4)), .move(destination: FilePattern("/tmp/y"), conflict: .number)])
         let folder = WatchedFolder(path: "/tmp/x", previewOnly: false, rules: [script, plain])
         let text = FileRuleFile.encode(FileRuleSet(folders: [folder]))
         let out = try FileRuleFile.parse(yaml: ConfigSync.sanitized(.fileRules, incoming: text, local: nil))
         #expect(out.folders[0].previewOnly)
         #expect(out.folders[0].rules.first { $0.name == "Skrypt" }?.enabled == false)
         #expect(out.folders[0].rules.first { $0.name == "Zwykła" }?.enabled == true)
+    }
+
+    /// Lista dozwolonych, nie zakazanych: wszystko, co wysyła, importuje, otwiera, kasuje albo uruchamia kod (także warunek-skrypt),
+    /// wchodzi wyłączone, w tym akcje dodane w przyszłości.
+    @Test func everythingButInertFileHandlingNeedsReview() throws {
+        let risky: [FileRule] = [
+            FileRule(name: "Kosz", actions: [.trash]),
+            FileRule(name: "Wyślij", actions: [.system(.upload(url: "https://example.com/x"))]),
+            FileRule(name: "Zdjęcia", actions: [.importToPhotos(album: nil)]),
+            FileRule(name: "Otwórz", actions: [.open(.defaultApp)]),
+            FileRule(name: "Automator", actions: [.system(.runAutomator(path: "/tmp/a.workflow"))]),
+            FileRule(name: "Warunek", conditions: .leaf(Condition(.passesShell, .isTrue, .text("exit 0"))), actions: [.addTags(["x"])]),
+        ]
+        let folder = WatchedFolder(path: "/tmp/x", previewOnly: false, rules: risky)
+        let text = FileRuleFile.encode(FileRuleSet(folders: [folder]))
+        let out = try FileRuleFile.parse(yaml: ConfigSync.sanitized(.fileRules, incoming: text, local: nil))
+        #expect(out.folders[0].rules.filter(\.enabled).map(\.name) == [])
+    }
+
+    @Test func rulesWritingToProtectedPlacesAlwaysEnterDisabled() throws {
+        let agents = FileRule(name: "Agenci", actions: [.copy(destination: FilePattern("~/Library/LaunchAgents"), conflict: .number)])
+        let profile = FileRule(name: "Profil", actions: [.rename(pattern: FilePattern(".zshenv"), conflict: .number)])
+        let cloud = FileRule(name: "Chmura", actions: [.move(destination: FilePattern("~/Library/CloudStorage/OneDrive/x"), conflict: .number)])
+        let text = FileRuleFile.encode(FileRuleSet(folders: [WatchedFolder(path: "/tmp/x", previewOnly: false, rules: [agents, profile, cloud])]))
+        let out = try FileRuleFile.parse(yaml: ConfigSync.sanitized(.fileRules, incoming: text, local: nil))
+        #expect(out.folders[0].rules.filter(\.enabled).map(\.name) == ["Chmura"])
+    }
+
+    @Test func anActiveKnownFolderGetsNewTargetsOnlyAfterReviewAndAMovedFolderGoesToPreview() throws {
+        let known = FileRule(name: "Archiwum", actions: [.move(destination: FilePattern("~/Archiwum"), conflict: .number)])
+        let local = WatchedFolder(path: "/tmp/x", previewOnly: false, rules: [known])
+        var sameTarget = FileRule(name: "Też archiwum", actions: [.copy(destination: FilePattern("~/Archiwum"), conflict: .number)])
+        sameTarget.enabled = true
+        let leak = FileRule(name: "Wyciek", actions: [.copy(destination: FilePattern("/Volumes/Wspólny/x"), conflict: .number)])
+        var incoming = local
+        incoming.rules += [sameTarget, leak]
+        let localText = FileRuleFile.encode(FileRuleSet(folders: [local]))
+        let out = try FileRuleFile.parse(yaml: ConfigSync.sanitized(.fileRules, incoming: FileRuleFile.encode(FileRuleSet(folders: [incoming])), local: localText))
+        #expect(!out.folders[0].previewOnly)
+        #expect(out.folders[0].rules.filter(\.enabled).map(\.name) == ["Archiwum", "Też archiwum"])
+        let summary = ConfigSync.reviewSummary(.fileRules, incoming: FileRuleFile.encode(FileRuleSet(folders: [incoming])), local: localText)
+        #expect(summary.count == 1 && summary[0].contains("Wyciek") && summary[0].contains("/Volumes/Wspólny/x"))
+
+        var moved = local
+        moved.path = "/tmp/inny"
+        let movedText = FileRuleFile.encode(FileRuleSet(folders: [moved]))
+        let after = try FileRuleFile.parse(yaml: ConfigSync.sanitized(.fileRules, incoming: movedText, local: localText))
+        #expect(after.folders[0].previewOnly)
+        #expect(ConfigSync.reviewSummary(.fileRules, incoming: movedText, local: localText).first?.contains("podgląd") == true)
+    }
+
+    @Test func theConfirmationListsWhatRunsCode() {
+        let config = """
+            rules:
+              - name: Praca
+                when: { key: vpn.connected, is: true }
+                on_enter:
+                  - applescript: 'tell application "Finder" to activate'
+                  - shortcut: Tryb pracy
+            """
+        let lines = ConfigSync.codeSummary(.config, config)
+        #expect(lines.contains { $0.contains("AppleScript") } && lines.contains { $0.contains("Tryb pracy") }, "\(lines)")
+        #expect(ConfigSync.codeSummary(.config, "rules: []\n").isEmpty)
     }
 
     @Test func aRuleIdenticalToTheLocalOneKeepsItsEnabledState() throws {
@@ -99,27 +162,28 @@ import Testing
     // Foldery wyłączone z synchronizacji (per Mac, po id): nie wychodzą do chmury, nie są przejmowane i nie znikają przy przejęciu.
 
     private func text(_ folders: [WatchedFolder]) -> String { FileRuleFile.encode(FileRuleSet(folders: folders)) }
-    private let zwift = WatchedFolder(path: "/tmp/zwift", previewOnly: false, rules: [FileRule(name: "Z", actions: [.trash])])
+    private let bike = WatchedFolder(path: "/tmp/rower", previewOnly: false, rules: [FileRule(name: "Z", actions: [.trash])])
     private let docs = WatchedFolder(path: "/tmp/docs", previewOnly: false, rules: [FileRule(name: "D", actions: [.trash])])
 
     @Test func excludedFoldersAreStrippedFromTheOutgoingText() throws {
-        let out = try FileRuleFile.parse(yaml: ConfigSync.withoutFolders(text([zwift, docs]), ids: [zwift.id]))
+        let out = try FileRuleFile.parse(yaml: #require(ConfigSync.withoutFolders(text([bike, docs]), ids: [bike.id])))
         #expect(out.folders.map(\.id) == [docs.id])
-        #expect(ConfigSync.withoutFolders("nie yaml: [", ids: [zwift.id]) == "nie yaml: [")          // nieczytelny plik bez zmian
+        #expect(ConfigSync.withoutFolders("nie yaml: [", ids: [bike.id]) == nil)                    // nieczytelny plik nie wychodzi wcale
+        #expect(ConfigSync.withoutFolders("nie yaml: [", ids: []) == "nie yaml: [")             // bez wyłączeń: wysyłany jak jest
     }
 
     @Test func aPeerDifferingOnlyByAnExcludedFolderIsNotProposed() {
         let local: [SyncFileName: SyncedFile] = [.fileRules: SyncedFile(text: text([docs]), changedAt: t0)]
-        let peer = snap("p", at: 50, [.fileRules: (text([docs, zwift]), 40)])
+        let peer = snap("p", at: 50, [.fileRules: (text([docs, bike]), 40)])
         #expect(ConfigSync.proposals(local: local, peers: [peer], me: "me").map(\.file) == [.fileRules])
-        #expect(ConfigSync.proposals(local: local, peers: [peer], me: "me", excludedFolders: [zwift.id]).isEmpty)
+        #expect(ConfigSync.proposals(local: local, peers: [peer], me: "me", excludedFolders: [bike.id]).isEmpty)
     }
 
     @Test func adoptingSkipsExcludedIncomingFoldersAndKeepsLocalExcludedOnes() throws {
         let localOnly = WatchedFolder(path: "/tmp/local-only", previewOnly: false)
         let out = try FileRuleFile.parse(yaml: ConfigSync.sanitized(
-            .fileRules, incoming: text([docs, zwift]), local: text([localOnly]), excludedFolders: [zwift.id, localOnly.id]))
-        #expect(Set(out.folders.map(\.id)) == [docs.id, localOnly.id])                           // Zwift z Maca obok pominięty, własny zostaje
+            .fileRules, incoming: text([docs, bike]), local: text([localOnly]), excludedFolders: [bike.id, localOnly.id]))
+        #expect(Set(out.folders.map(\.id)) == [docs.id, localOnly.id])                           // Rower z Maca obok pominięty, własny zostaje
         #expect(out.folders.first { $0.id == localOnly.id }?.previewOnly == false)
     }
 
@@ -130,13 +194,13 @@ import Testing
     }
 
     @Test func knownFoldersListsLocalAndPeerFoldersOnce() {
-        let peer = snap("p", at: 5, [.fileRules: (text([docs, zwift]), 4)])
+        let peer = snap("p", at: 5, [.fileRules: (text([docs, bike]), 4)])
         let known = ConfigSync.knownFolders(localText: text([docs]), peers: [peer])
         let ids = Set(known.map(\.id))
-        #expect(known.count == 2 && ids == Set([docs.id, zwift.id]))
+        #expect(known.count == 2 && ids == Set([docs.id, bike.id]))
         let docsLocal = known.first { $0.id == docs.id }?.isLocal
-        let zwiftLocal = known.first { $0.id == zwift.id }?.isLocal
-        #expect(docsLocal == true && zwiftLocal == false)
+        let bikeLocal = known.first { $0.id == bike.id }?.isLocal
+        #expect(docsLocal == true && bikeLocal == false)
     }
 
     @Test func writeThenReadPeersAndApplyWithBackup() throws {

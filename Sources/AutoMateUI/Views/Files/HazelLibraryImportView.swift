@@ -73,6 +73,7 @@ struct HazelLibraryImportView: View {
         let included = !importModel.skipped.contains(item.fileName)
         return HStack(alignment: .top, spacing: 10) {
             Toggle("", isOn: Binding(get: { included }, set: { importModel.setIncluded($0, fileName: item.fileName) })).labelsHidden().toggleStyle(.checkbox)
+                .infoTip(L("Zaznaczony folder zostanie zaimportowany z regułami. Odznacz, żeby go pominąć; folder zmienisz przyciskiem „Zmień…”."))
             VStack(alignment: .leading, spacing: 3) {
                 Text((item.folderPath ?? "") as String).font(.system(.callout, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                 Text(summary(item)).font(.caption).foregroundStyle(.secondary).lineLimit(2)

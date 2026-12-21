@@ -145,14 +145,16 @@ public struct MessageSpec: Hashable, Sendable {
         if a.isEmpty || b.isEmpty { return false }
         if a == b { return true }
         guard !a.contains("@"), !b.contains("@") else { return false }
-        let da = a.filter(\.isNumber), db = b.filter(\.isNumber)
+        let da = a.filter(\.isASCIIDigit), db = b.filter(\.isASCIIDigit)
+        // Oba z kierunkowym (+48…, +44…): muszą być identyczne, inaczej numer z innego kraju o tej samej końcówce by pasował.
+        if a.hasPrefix("+"), b.hasPrefix("+") { return da == db }
         return min(da.count, db.count) >= 9 && (da.hasSuffix(db) || db.hasSuffix(da))
     }
 
     private static func normalized(_ id: String) -> String {
         let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.contains("@") { return trimmed.lowercased() }
-        return trimmed.filter { $0.isNumber || $0 == "+" }
+        return trimmed.filter { $0.isASCIIDigit || $0 == "+" }
     }
 }
 
@@ -424,4 +426,9 @@ public struct Trigger: Identifiable, Equatable, Sendable {
     }
 
     public var allowedEvents: Set<TriggerEvent> { kind.allowedEvents }
+}
+
+private extension Character {
+    /// Tylko 0–9: `isNumber` przepuszcza też cyfry arabskie, dewanagari i ułamki.
+    var isASCIIDigit: Bool { isASCII && isNumber }
 }

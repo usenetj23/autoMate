@@ -247,7 +247,7 @@ public struct FolderTarget: Equatable, Sendable {
         return FolderTarget(watchPath: parent.path, onlyFile: real)
     }
 
-    static func realPath(_ path: String) -> String {
+    public static func realPath(_ path: String) -> String {
         var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
         guard realpath(path, &buffer) != nil else { return path }
         let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
@@ -257,7 +257,22 @@ public struct FolderTarget: Equatable, Sendable {
 
 /// FSEvents na poziomie plików. Zmiany plików pliku `.DS_Store` są pomijane (Finder zapisuje go sam).
 public struct SystemFolderWatcher: FolderWatching {
-    public init() {}
+    public enum Mode: Sendable {
+        /// Wyzwalacze: zwykłe pliki z rodzajem zmiany (dodany, zmieniony, usunięty).
+        case files
+        /// Tylko sygnał „coś się zmieniło” (pusta lista zmian), zdarzenia na poziomie katalogów, bez przeglądania folderu na starcie.
+        /// Dla odbiorców, którym wystarczy sygnał (Wiadomości: folder z tysiącami załączników).
+        case signalOnly
+        /// Reguły plikowe: jak `files`, a do tego foldery, zmiany tagów i atrybutów oraz prośba o ponowny przegląd całości
+        /// (zmiana o ścieżce obserwowanego folderu), gdy system zgubił zdarzenia.
+        case fileRules
+    }
+
+    private let mode: Mode
+    private var reportsFiles: Bool { mode != .signalOnly }
+
+    public init(mode: Mode = .files) { self.mode = mode }
+    public init(reportsFiles: Bool) { self.mode = reportsFiles ? .files : .signalOnly }
 
     public func watch(path: String, onChanges: @escaping @Sendable ([FolderKeys.Change]) -> Void) throws -> any FolderWatch {
         guard let target = FolderTarget.resolve(path) else {
@@ -265,10 +280,16 @@ public struct SystemFolderWatcher: FolderWatching {
         }
         let path = target.watchPath
         let only = target.onlyFile
-        let box = FSEventsBox(onChanges: onChanges, only: only)
+        let box = FSEventsBox(onChanges: onChanges, only: only, mode: mode, root: FolderTarget.realPath(path))
         // Plik istniejący przed startem jest „znany”: edytory zapisują przez plik tymczasowy i `rename`, co FSEvents oznacza
         // flagą zmiany nazwy, a bez tego pierwszy zapis byłby zgłoszony jako `added` zamiast `modified`.
-        if let only, FileManager.default.fileExists(atPath: only) { box.classifier.seed(only) }
+        if !reportsFiles {
+            // bez przeglądania: lista zmian nie jest potrzebna
+        } else if let only {
+            if FileManager.default.fileExists(atPath: only) { box.classifier.seed(only) }
+        } else {
+            box.classifier.seedExisting(in: FolderTarget.realPath(path))           // FSEvents podaje ścieżki rzeczywiste
+        }
         var context = FSEventStreamContext(
             version: 0, info: Unmanaged.passUnretained(box).toOpaque(),
             // Strumień trzyma `box` do własnego zwolnienia: callback w trakcie wykonania nie trafi na zwolniony obiekt.
@@ -283,11 +304,19 @@ public struct SystemFolderWatcher: FolderWatching {
         let callback: FSEventStreamCallback = { _, info, count, paths, flags, _ in
             guard let info else { return }
             let box = Unmanaged<FSEventsBox>.fromOpaque(info).takeUnretainedValue()
+            guard box.mode != .signalOnly else {
+                if count > 0 { box.onChanges([]) }
+                return
+            }
             // Z flagą `UseCFTypes` ścieżki przychodzą jako `CFArray` napisów (bez niej to tablica napisów C).
             let list = unsafeBitCast(paths, to: NSArray.self) as? [String] ?? []
             var changes: [FolderKeys.Change] = []
             for index in 0..<min(count, list.count) {
                 let path = list[index]
+                if box.mode == .fileRules, let extra = box.fileRulesChange(path: path, flags: flags[index]) {
+                    changes.append(extra)
+                    continue
+                }
                 guard (path as NSString).lastPathComponent != ".DS_Store", box.only == nil || path == box.only,
                       let kind = box.classifier.classify(
                         path: path, flags: flags[index], exists: FileManager.default.fileExists(atPath: path))
@@ -299,7 +328,8 @@ public struct SystemFolderWatcher: FolderWatching {
         guard let stream = FSEventStreamCreate(
             nil, callback, &context, [path] as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.5,
             FSEventStreamCreateFlags(
-                kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer | kFSEventStreamCreateFlagUseCFTypes))
+                (reportsFiles ? kFSEventStreamCreateFlagFileEvents : 0) | kFSEventStreamCreateFlagNoDefer
+                    | kFSEventStreamCreateFlagUseCFTypes))
         else { throw SourceError.unavailable(L("nie można obserwować folderu „\(path)”")) }
         let queue = DispatchQueue(label: "pl.automate.folder")
         FSEventStreamSetDispatchQueue(stream, queue)
@@ -316,10 +346,35 @@ private final class FSEventsBox: @unchecked Sendable {
     let onChanges: @Sendable ([FolderKeys.Change]) -> Void
     /// Rzeczywista ścieżka jedynego pliku, który nas obchodzi (`nil` = cały folder).
     let only: String?
+    let mode: SystemFolderWatcher.Mode
+    /// Rzeczywista ścieżka obserwowanego folderu (FSEvents podaje takie).
+    let root: String
     let classifier = FolderChangeClassifier()
-    init(onChanges: @escaping @Sendable ([FolderKeys.Change]) -> Void, only: String?) {
+    init(onChanges: @escaping @Sendable ([FolderKeys.Change]) -> Void, only: String?, mode: SystemFolderWatcher.Mode, root: String) {
         self.onChanges = onChanges
         self.only = only
+        self.mode = mode
+        self.root = root
+    }
+
+    static let rescanFlags = UInt32(kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagUserDropped
+        | kFSEventStreamEventFlagKernelDropped | kFSEventStreamEventFlagRootChanged)
+    static let metadataFlags = UInt32(kFSEventStreamEventFlagItemXattrMod | kFSEventStreamEventFlagItemInodeMetaMod
+        | kFSEventStreamEventFlagItemFinderInfoMod)
+
+    /// Zdarzenia ważne tylko dla reguł plikowych; `nil` = zwykła klasyfikacja pliku.
+    func fileRulesChange(path: String, flags: UInt32) -> FolderKeys.Change? {
+        if flags & Self.rescanFlags != 0 { return .init(path: root, kind: .modified) }        // zgubione zdarzenia: przegląd całości
+        if flags & UInt32(kFSEventStreamEventFlagItemIsDir) != 0 {
+            guard path != root, FileManager.default.fileExists(atPath: path) else { return nil }
+            return .init(path: path, kind: .modified)                                       // folder dodany, przemianowany, otagowany
+        }
+        let classified = flags & (FolderChangeClassifier.created | FolderChangeClassifier.removed | FolderChangeClassifier.renamed
+            | FolderChangeClassifier.modified)
+        if classified == 0, flags & Self.metadataFlags != 0, FileManager.default.fileExists(atPath: path) {
+            return .init(path: path, kind: .modified)                                       // same tagi lub atrybuty
+        }
+        return nil
     }
 }
 
@@ -335,6 +390,19 @@ public final class FolderChangeClassifier: @unchecked Sendable {
 
     /// Oznacza ścieżkę jako już istniejącą (zob. `SystemFolderWatcher.watch`).
     public func seed(_ path: String) { lock.withLock { _ = known.insert(path) } }
+
+    /// Zapamiętuje pliki, które już leżą w folderze (z podfolderami, bez wnętrza pakietów; najwyżej `limit` elementów). Bez tego
+    /// zapis istniejącego dokumentu przez plik tymczasowy i `rename` był zgłaszany jako „dodany”.
+    public func seedExisting(in folder: String) {
+        guard let enumerator = FileManager.default.enumerator(
+            at: URL(fileURLWithPath: folder), includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsPackageDescendants]) else { return }
+        var paths: [String] = []
+        for case let url as URL in enumerator {
+            guard paths.count < Self.limit else { break }
+            if (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true { paths.append(url.path) }
+        }
+        lock.withLock { known.formUnion(paths) }
+    }
 
     public static let created = UInt32(kFSEventStreamEventFlagItemCreated)
     public static let removed = UInt32(kFSEventStreamEventFlagItemRemoved)

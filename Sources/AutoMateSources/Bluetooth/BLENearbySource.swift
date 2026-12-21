@@ -200,7 +200,8 @@ public final class BLENearbySource: EventSource, @unchecked Sendable {
     }
 }
 
-/// Skaner CoreBluetooth. Menedżer powstaje na głównym wątku i żyje tak długo jak skaner (także po nieudanym starcie),
+/// Skaner CoreBluetooth. Menedżer działa na własnej kolejce szeregowej (reklamy BLE przychodzą setkami na sekundę i nie mogą
+/// obciążać głównego wątku) i żyje tak długo jak skaner (także po nieudanym starcie),
 /// bo odpowiedź na monit o zgodę przychodzi do jego delegata i wtedy ponawiamy start.
 public final class SystemBLEScanner: NSObject, BLEScanning, CBCentralManagerDelegate, @unchecked Sendable {
     private let lock = NSLock()
@@ -208,6 +209,8 @@ public final class SystemBLEScanner: NSObject, BLEScanning, CBCentralManagerDele
     private var onAdvertisement: (@Sendable (String?, Int) -> Void)?
     private var retry: (@Sendable () -> Void)?
     private var wantsScan = false
+    /// Cały dostęp do menedżera i jego delegat idą tą kolejką, więc kolejność start/stop jest zachowana.
+    private let queue = DispatchQueue(label: "pl.automate.ble", qos: .utility)
 
     public override init() { super.init() }
 
@@ -223,12 +226,12 @@ public final class SystemBLEScanner: NSObject, BLEScanning, CBCentralManagerDele
             self.retry = retry
             wantsScan = true
         }
-        onMain { [self] in
+        queue.async { [self] in
             if let existing = lock.withLock({ manager }) {
                 if existing.state == .poweredOn { beginScan(existing) }
             } else {
                 // Samo utworzenie menedżera wywołuje monit o zgodę (jeśli nieustalona).
-                let created = CBCentralManager(delegate: self, queue: .main)
+                let created = CBCentralManager(delegate: self, queue: queue)
                 lock.withLock { manager = created }
             }
         }
@@ -240,7 +243,7 @@ public final class SystemBLEScanner: NSObject, BLEScanning, CBCentralManagerDele
             wantsScan = false
             onAdvertisement = nil
         }
-        onMain { [self] in lock.withLock { manager }?.stopScan() }
+        queue.async { [self] in lock.withLock { manager }?.stopScan() }
     }
 
     private func beginScan(_ manager: CBCentralManager) {
@@ -267,10 +270,6 @@ public final class SystemBLEScanner: NSObject, BLEScanning, CBCentralManagerDele
         guard rssi != 127 else { return }                     // 127 = „RSSI niedostępne”
         let name = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name
         lock.withLock { onAdvertisement }?(name, rssi)
-    }
-
-    private func onMain(_ work: @escaping () -> Void) {
-        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
     }
 }
 

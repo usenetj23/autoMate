@@ -67,6 +67,11 @@ public enum ScriptAuthor {
             (L("zapis poza plikiem (>, tee, dd)"), "\\bdd\\b|\\btee\\b|>\\s*/"), ("osascript", "\\bosascript\\b"),
             ("keystroke/click", "\\bkeystroke\\b|\\bkey\\s+code\\b|\\bclick\\b"), ("kill/quit", "\\bkillall?\\b|\\bquit\\b"),
             (L("uprawnienia admina"), "administrator\\s+privileges"), ("chmod/chown", "\\bchmod\\b|\\bchown\\b"),
+            (L("kod w kodzie (base64, python -c, bash -c)"), "\\bbase64\\b|\\b(python3?|perl|ruby|node)\\s+-[ce]\\b|\\b(ba|z)?sh\\s+-c\\b"),
+            (L("uruchamianie przy starcie (launchctl, crontab)"), "\\blaunchctl\\b|\\bcrontab\\b|LaunchAgents|LaunchDaemons|login\\s+item"),
+            (L("pęk kluczy (security)"), "\\bsecurity\\s+(find|dump|add|delete|unlock)"),
+            (L("zabezpieczenia systemu (xattr, spctl, defaults)"), "com\\.apple\\.quarantine|\\bspctl\\b|\\bcsrutil\\b|\\bdefaults\\s+write\\b"),
+            (L("masowe operacje (find -delete/-exec, xargs)"), "-delete\\b|-exec\\b|\\bxargs\\b"),
         ]
         return checks.filter { text.range(of: $0.1, options: [.regularExpression, .caseInsensitive]) != nil }.map(\.0)
     }

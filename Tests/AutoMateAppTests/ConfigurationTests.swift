@@ -38,6 +38,16 @@ struct ConfigurationTests {
         do { _ = try Configuration.parse(yaml: yaml); return nil } catch { return error as? RuleParseError }
     }
 
+    @Test func keysOfEverySourceTheDaemonRegistersAreAccepted() throws {
+        for key in ["screen.locked", "appearance.mode", "net.internet", "intermezzo.meeting", "messages.count", "source.screen.status"] {
+            let yaml = "rules:\n  - { name: r, when: { key: \(key), is: true }, on_enter: [ { shortcut: X } ] }"
+            #expect(throws: Never.self, "\(key)") { _ = try Configuration.parse(yaml: yaml) }
+        }
+        #expect(throws: RuleParseError.self) {
+            _ = try Configuration.parse(yaml: "rules:\n  - { name: r, when: { key: scren.locked, is: true }, on_enter: [ { shortcut: X } ] }")
+        }
+    }
+
     @Test("ręczne dopasowanie nie może zajmować przedrostka t- (należy do wyzwalaczy z GUI)")
     func reservedMatcherPrefix() {
         let parsed = error("calendar:\n  matchers:\n    t-x: { title_contains: a }\nrules: []\n")

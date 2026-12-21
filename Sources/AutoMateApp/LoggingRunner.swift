@@ -32,7 +32,7 @@ struct LoggingRunner: ActionRunning, ActionExecuting {
         switch action {
         case .shortcut(let name, _): "shortcut \"\(name)\""
         case .appleScript: "applescript"
-        case .notification(let title, _): "notify \"\(title)\""
+        case .notification: "notify"  // bez tytułu: po podstawieniu {detail} może zawierać treść wiadomości
         case .intermezzo(let path): "intermezzo \"\(path)\""
         case .engf(let command): "engf \"\(command)\""
         case .speak: "speak"          // bez treści: to może być prywatna wiadomość

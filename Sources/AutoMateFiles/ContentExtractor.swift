@@ -18,7 +18,7 @@ public struct SystemContentExtractor: ContentExtracting {
     public init() {}
 
     public func text(at path: String, snapshot: FileSnapshot) -> String? {
-        guard !snapshot.isDirectory, FileManager.default.isReadableFile(atPath: path) else { return nil }
+        guard !snapshot.isDirectory, FileManager.default.isReadableFile(atPath: path), !DatalessFile.isDataless(path) else { return nil }
         let types = snapshot.contentTypes
         if types.contains("com.adobe.pdf") { return pdf(path) }
         if types.contains("public.image") { return ocr(path) }

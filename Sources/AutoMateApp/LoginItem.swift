@@ -1,8 +1,19 @@
+import AutoMateCore
 import Foundation
 
-public enum LoginItemError: Error, Equatable {
+public enum LoginItemError: Error, Equatable, LocalizedError {
     /// Ścieżka (programu lub logu) nie zaczyna się od `/`; launchd nie rozwija `~`.
     case pathMustBeAbsolute(String)
+    /// Program działa z miejsca, które zniknie (obraz dysku, translokacja Gatekeepera, folder tymczasowy): agent wskazywałby
+    /// nieistniejący plik albo cudzą kopię zamontowaną pod tą samą ścieżką.
+    case ephemeralLocation(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .pathMustBeAbsolute(let path): L("ścieżka musi być bezwzględna: \(path)")
+        case .ephemeralLocation: L("autoMate działa z obrazu dysku albo z folderu tymczasowego. Przenieś aplikację do folderu Aplikacje i uruchom ją stamtąd.")
+        }
+    }
 }
 
 /// Start przy logowaniu przez LaunchAgent. Zapisuje i usuwa wyłącznie plik plist;
@@ -19,9 +30,24 @@ public struct LoginItem: Sendable {
         self.logPath = logPath
     }
 
-    public var isEnabled: Bool { FileManager.default.fileExists(atPath: plistURL.path) }
+    /// Włączony dla **tej** kopii programu: agent istnieje i uruchamia ten plik wykonywalny (agent innej kopii to „wyłączony”, a
+    /// przełącznik go przepisze).
+    public var isEnabled: Bool { registeredExecutable == executablePath }
+
+    /// Program, który uruchamia zapisany agent (`nil`, gdy agenta nie ma albo jest nieczytelny).
+    public var registeredExecutable: String? {
+        guard let data = try? Data(contentsOf: plistURL),
+              let dictionary = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return nil }
+        return (dictionary["ProgramArguments"] as? [String])?.first
+    }
+
+    static func isEphemeral(_ path: String) -> Bool {
+        path.contains("/AppTranslocation/") || path.hasPrefix("/Volumes/") || path.hasPrefix("/private/var/folders/")
+            || path.hasPrefix("/var/folders/") || path.hasPrefix("/private/tmp/") || path.hasPrefix("/tmp/")
+    }
 
     public func enable() throws {
+        if Self.isEphemeral(executablePath) { throw LoginItemError.ephemeralLocation(executablePath) }
         // Najpierw walidacja (w `plistData`), potem dopiero dotykamy dysku.
         let data = try plistData()
         try AtomicFileWriter.write(data, to: plistURL, mode: 0o644)

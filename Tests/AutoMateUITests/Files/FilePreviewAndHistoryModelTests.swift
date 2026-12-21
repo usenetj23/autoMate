@@ -35,6 +35,18 @@ private func outcome(_ action: FileAction = .trash, _ status: HistoryStatus?, pl
         #expect(!model.isConfirmingRun && model.lastRunWasExecuted == true && model.rows.first?.status == "wykonano")
     }
 
+    // SwiftUI zamyka alert przez binding (→ `cancelRun`) ZANIM wystartuje `Task` przycisku „Uruchom”: potwierdzenie nie może
+    // zależeć od flagi, którą zamknięcie już wyzerowało (inaczej „Uruchom” nic nie robi).
+    @Test func confirmingWorksAfterTheAlertHasAlreadyDismissedItself() async {
+        let service = FakeFileRules()
+        service.planResults = [result("/d/in/a.pdf", [outcome(.trash, .applied)])]
+        let model = FilePreviewModel(folder: folder, service: service)
+        await model.requestRun()
+        model.cancelRun()                                                                   // binding alertu: isPresented = false
+        await model.confirmRun()                                                            // akcja przycisku
+        #expect(model.lastRunWasExecuted == true)
+    }
+
     @Test func aPreviewOnlyFolderRunsWithoutAskingAndSaysNothingChanged() async {
         let service = FakeFileRules()
         service.runExecuted = false
@@ -197,5 +209,7 @@ private func outcome(_ action: FileAction = .trash, _ status: HistoryStatus?, pl
         #expect(service.cleared == 1 && model.entries.isEmpty && !model.isConfirmingClear && model.message == "Wyczyszczono 1 wpisów dziennika.")
         model.requestClear(); model.cancelClear()
         #expect(!model.isConfirmingClear && service.cleared == 1)
+        model.requestClear(); model.cancelClear(); await model.confirmClear()            // kolejność SwiftUI: zamknięcie, potem przycisk
+        #expect(service.cleared == 2)
     }
 }

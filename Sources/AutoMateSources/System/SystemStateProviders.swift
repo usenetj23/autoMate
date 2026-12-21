@@ -16,7 +16,8 @@ public class ObservingProvider: @unchecked Sendable {
     public init() {}
 
     func observe(_ center: NotificationCenter, _ name: Notification.Name, _ handler: @escaping @Sendable (Notification) -> Void) {
-        let token = center.addObserver(forName: name, object: nil, queue: nil, using: handler)
+        let token = (center as? DistributedNotificationCenter)?.addImmediateObserver(forName: name, using: handler)
+            ?? center.addObserver(forName: name, object: nil, queue: nil, using: handler)
         lock.withLock { observers.append((center, token)) }
     }
 
@@ -130,7 +131,9 @@ public final class SystemSessionProvider: ObservingProvider, SystemStateProvidin
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.loginDelay) { [weak self] in
             // Znacznik zapisujemy dopiero przy faktycznym odpaleniu: zatrzymanie źródła w tych 3 s (wymiana demona) nie może
             // „zużyć” logowania, którego nikt nie zobaczył.
-            guard let self, self.lock.withLock({ self.onChange != nil }) else { return }
+            // Ponowny start w tych 3 s planuje drugi blok: tylko pierwszy liczy logowanie (sprawdzenie i zapis na głównym wątku).
+            guard let self, self.lock.withLock({ self.onChange != nil }),
+                  defaults.object(forKey: Self.handledKey) as? Date != login else { return }
             defaults.set(login, forKey: Self.handledKey)
             self.lock.withLock { self.logins += 1 }
             self.changed()

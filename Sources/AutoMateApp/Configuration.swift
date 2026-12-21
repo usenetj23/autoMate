@@ -45,12 +45,21 @@ public struct Configuration: Sendable {
 
     // MARK: - Znane klucze
 
-    private static func knownKeys(matchers: [CalendarMatcher]) -> Set<StateKey> {
-        VPNSource.knownKeys.union(PowerSource.knownKeys).union(AppSource.knownKeys).union(BluetoothSource.knownKeys).union(WindowSource.knownKeys).union(CalendarEvaluator.allKeys(matchers: matchers))
+    /// Klucze o stałych nazwach ze źródeł rejestrowanych przez `Daemon.production` (wcześniej tylko pierwsze sześć źródeł, więc
+    /// np. `screen.locked` dawało błąd konfiguracji, choć demon go dostarcza). Klucze z nazwą nadaną w wyzwalaczu (folder, skrót
+    /// klawiszowy, mysz, bezczynność, miejsce, treść pliku, Bluetooth w zasięgu, czas i słońce) zostają sprawą `triggers.yaml`.
+    static func knownKeys(matchers: [CalendarMatcher]) -> Set<StateKey> {
+        VPNSource.knownKeys.union(PowerSource.knownKeys).union(AppSource.knownKeys).union(BluetoothSource.knownKeys).union(WindowSource.knownKeys)
+            .union(CalendarEvaluator.allKeys(matchers: matchers)).union(SystemStateKeys.all).union(EngfKeys.all).union(IntermezzoKeys.all)
+            .union([MessagesSource.countKey, MessagesSource.lastKey, SystemResourceProvider.memoryKey, SystemResourceProvider.diskKey])
     }
 
-    /// Identyfikatory źródeł rejestrowanych przez `Daemon.production`.
-    static let sourceIDs: Set<String> = ["vpn", "calendar", "power", "app", "bluetooth", "window"]
+    /// Identyfikatory źródeł rejestrowanych przez `Daemon.production` (do kluczy `source.<id>.status`).
+    static let sourceIDs: Set<String> = [
+        "vpn", "calendar", "power", "app", "bluetooth", "window", "screen", "appearance", "lid", "monitor", "sleep", "session",
+        "wifi", "lan", "focus", "usb", "volume", "camera", "audio", "music", "activity", "net", "system", "resource", "intermezzo", "engf",
+        "messages",
+    ]
 
     /// Klucze źródeł z listy lub status zarejestrowanego źródła (`source.<id>.status`).
     private static func isKnown(_ key: StateKey, _ known: Set<StateKey>) -> Bool {

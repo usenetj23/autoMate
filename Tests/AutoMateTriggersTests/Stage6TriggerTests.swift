@@ -249,7 +249,10 @@ private func fires(_ t: Trigger, _ old: Snapshot, _ new: Snapshot) -> [String] {
         #expect(fires(t, idle, [b: .bool(false), a: .bool(true)]) == ["awakeOn:awake:-"])
         #expect(fires(t, [b: .bool(true), a: .bool(true)], [b: .bool(true), a: .bool(false)]) == ["awakeOff:awake:-"])
         #expect(fires(t, [:], [b: .bool(true), a: .bool(true)]).isEmpty)           // źródło dopiero wystartowało
-        #expect(t.demandedKeys == [b, a])
+        // każdy klucz, który czyta detektor, musi być żądany: silnik ocenia wyzwalacz tylko przy zmianie żądanego klucza
+        #expect(t.demandedKeys == [b, a, IntermezzoKeys.meeting, IntermezzoKeys.workZone, IntermezzoKeys.focus, IntermezzoKeys.away,
+                                   IntermezzoKeys.screenLocked, IntermezzoKeys.vpn, IntermezzoKeys.timer, IntermezzoKeys.breaksCompleted,
+                                   IntermezzoKeys.breaksSkipped, IntermezzoKeys.breaksPostponed])
         #expect(t.sourceIDs == ["intermezzo"])
     }
 
@@ -317,8 +320,8 @@ private func fires(_ t: Trigger, _ old: Snapshot, _ new: Snapshot) -> [String] {
     @Test func aCompositeMouseMatchesAMouseTriggerWhateverTheInterfaceOrder() {
         let t = trigger(.usb(devices: [NamedRef(id: "@mouse", name: "Kategoria: Mysz")]), [.connected])
         let key: StateKey = "usb.devices"
-        let new: Snapshot = [key: .set(["1:2\tRival 3\tkeyboard,mouse", "3:4\tKlawa\tkeyboard"])]
-        #expect(fires(t, [key: .set([])], new) == ["connected:1:2:Rival 3"])
+        let new: Snapshot = [key: .set(["1:2\tMysz BT 3\tkeyboard,mouse", "3:4\tKlawa\tkeyboard"])]
+        #expect(fires(t, [key: .set([])], new) == ["connected:1:2:Mysz BT 3"])
     }
 
     @Test func categoryNamesAreMatchedWholeNotAsSubstrings() {

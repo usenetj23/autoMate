@@ -23,7 +23,6 @@ struct TriggerEditorView: View {
                 OwnActionsSection(editor: editor)
             }
             .formStyle(.grouped)
-            Divider().overlay(Color.white.opacity(0.08))
             footer
         }
         .task { await editor.load() }
@@ -93,11 +92,16 @@ struct TriggerEditorView: View {
     private var commonSection: some View {
         Section {
             TextField("Nazwa", text: $editor.draft.name)
+                .infoTip(L("Nazwa wyzwalacza na liście i w powiadomieniach (token {trigger}). Wpisz krótki opis, np. „VPN firmowy”."))
             TextField("Grupa", text: $editor.groupText, prompt: Text("Brak"))
+                .infoTip(L("Nagłówek, pod którym wyzwalacz stoi na liście; wyzwalacze z tą samą nazwą grupy są razem. Puste pole układa go pod nazwą typu wyzwalacza."))
             ShortcutPicker(editor: editor, scope: .all)
             Toggle("Włączony", isOn: $editor.draft.enabled)
+                .infoTip(L("Wyłączony wyzwalacz zostaje zapisany, ale na nic nie reaguje. Odznacz, żeby go chwilowo zatrzymać bez usuwania."))
             Toggle("Uruchamiaj, gdy Mac jest zablokowany", isOn: $editor.draft.runWhenLocked)
+                .infoTip(L("Gdy odznaczone, zdarzenia przy zablokowanym ekranie są pomijane: nie czekają na odblokowanie. Domyślnie włączone."))
             NumericTextField(editor: editor, field: .cooldown)
+                .infoTip(L("Po uruchomieniu to samo zdarzenie tego samego elementu (np. tego samego VPN-u) jest ignorowane przez podaną liczbę sekund. Wpisz liczbę całkowitą; 0 wyłącza odstęp, a „Uruchom teraz” go nie sprawdza."))
         }
     }
 
@@ -141,11 +145,13 @@ struct TriggerEditorView: View {
     private var eventsSection: some View {
         Section("Zdarzenia") {
             EventPicker(options: editor.draft.kind.orderedEvents, selection: $editor.draft.events)
+                .infoTip(L("Zdarzenia, przy których wyzwalacz uruchamia akcje. Zaznacz co najmniej jedno; można kilka."))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Słowa wejścia: \(wordsMarkup) trafiają do skrótu.")
                     .font(.callout)
                 if editor.draft.kind.hasDetail {
                     Toggle("Dołącz szczegół: \(editor.draft.kind.detailDescription) w drugiej linii wejścia", isOn: $editor.draft.includeDetail)
+                        .infoTip(L("Skrót dostaje w drugiej linii wejścia dodatkową informację o zdarzeniu. Zostaw wyłączone, jeśli skrót czyta tylko nazwę zdarzenia z pierwszej linii."))
                 }
             }
         }
@@ -165,34 +171,16 @@ struct TriggerEditorView: View {
     // MARK: - Przyciski
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let problem = firstProblem {
-                Label(problem, systemImage: "exclamationmark.circle")
-                    .font(.caption)
-                    .foregroundStyle(editor.validationErrors.isEmpty ? Color.orange : Color.red)
-                    .help(editor.validationErrors.joined(separator: "\n"))
-                    .lineLimit(1)
-            }
-            if let message = window.notificationMessage {
-                Text(message).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
-            HStack(spacing: 8) {
-                if !editor.isNew {
-                    Button("Usuń", role: .destructive) { isConfirmingDelete = true }
-                }
-                runNowControl
-                Button("Wyślij testowe") { Task { await window.sendTestNotification() } }
-                Spacer()
-                Button("Anuluj") { window.cancelEditor() }
-                    .keyboardShortcut(.cancelAction)
-                    .disabled(!editor.hasChanges)
-                Button("Zapisz") { window.saveEditor() }
-                    .buttonStyle(.themedPrimary)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!editor.validationErrors.isEmpty || !editor.hasChanges)
-            }
+        EditorFooter(
+            problem: firstProblem, problemIsError: !editor.validationErrors.isEmpty, message: window.notificationMessage,
+            onDelete: editor.isNew ? nil : { isConfirmingDelete = true },
+            canCancel: editor.hasChanges, onCancel: { window.cancelEditor() },
+            canSave: editor.validationErrors.isEmpty && editor.hasChanges, onSave: { window.saveEditor() }
+        ) {
+            runNowControl
+            Button("Wyślij testowe") { Task { await window.sendTestNotification() } }
         }
-        .padding(12)
+        .help(editor.validationErrors.joined(separator: "\n"))
     }
 
     private var firstProblem: String? { editor.validationErrors.first ?? editor.missingActionWarning }
@@ -224,6 +212,9 @@ struct NotificationSection: View {
 
     private var template: NotifyTemplate? { editor.action(scope)?.notify }
 
+    static var titleTip: String { L("Tytuł powiadomienia. Możesz wstawić tokeny, np. {trigger} (nazwa wyzwalacza) albo {event} (nazwa zdarzenia).") }
+    static var bodyTip: String { L("Treść powiadomienia. Tokeny: {event} to zdarzenie, {detail} jego szczegół, {item} element (np. nadawca lub urządzenie), {trigger} nazwa wyzwalacza.") }
+
     private var isOn: Binding<Bool> {
         Binding(
             get: { template != nil },
@@ -243,9 +234,12 @@ struct NotificationSection: View {
     var body: some View {
         Section("Powiadomienie") {
             Toggle("Wyślij też powiadomienie", isOn: isOn)
+                .infoTip(L("Oprócz skrótu autoMate pokaże powiadomienie systemowe przy każdym zaznaczonym zdarzeniu. Tytuł i treść ustawisz po włączeniu."))
             if template != nil {
                 TextField("Tytuł", text: field(\.title))
+                    .infoTip(Self.titleTip)
                 TextField("Treść", text: field(\.body))
+                    .infoTip(Self.bodyTip)
                 Text("Tokeny: {event}, {detail}, {item}, {trigger}")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -281,6 +275,7 @@ struct OwnActionsSection: View {
                     Toggle(editor.draft.events.contains(event) ? event.label : L("\(event.label) (zdarzenie niezaznaczone)"), isOn: Binding(
                         get: { editor.hasOwnAction(event) },
                         set: { editor.setOwnAction($0, event: event) }))
+                        .infoTip(L("Włącz, żeby to zdarzenie miało własny skrót, powiadomienie i inne akcje zamiast wspólnych z górnej części formularza."))
                     if editor.hasOwnAction(event) {
                         ShortcutPicker(editor: editor, scope: .event(event), title: L("Skrót: \(event.label)"))
                         IntermezzoSection(editor: editor, scope: .event(event), compact: true)
@@ -305,13 +300,16 @@ private struct OwnNotificationFields: View {
         Toggle("Powiadomienie: \(event.label)", isOn: Binding(
             get: { template != nil },
             set: { editor.setNotify($0 ? editor.defaultNotify : nil, scope: scope) }))
+            .infoTip(L("Powiadomienie systemowe tylko dla tego zdarzenia, zamiast wspólnego. Tytuł i treść przyjmują tokeny {event}, {detail}, {item} i {trigger}."))
         if let template {
             TextField("Tytuł", text: Binding(
                 get: { template.title },
                 set: { editor.setNotify(NotifyTemplate(title: $0, body: template.body), scope: scope) }))
+                .infoTip(NotificationSection.titleTip)
             TextField("Treść", text: Binding(
                 get: { template.body },
                 set: { editor.setNotify(NotifyTemplate(title: template.title, body: $0), scope: scope) }))
+                .infoTip(NotificationSection.bodyTip)
         }
     }
 }

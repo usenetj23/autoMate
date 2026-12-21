@@ -38,3 +38,13 @@ import Testing
         #expect(TriggerKind.vpn(services: []).recordsDetail)
     }
 }
+
+@Suite struct MessageSenderTests {
+    @Test func numbersMatchAcrossFormattingButNotAcrossCountries() {
+        #expect(MessageSpec.sameSender("+48 600 100 200", "+48600100200"))
+        #expect(MessageSpec.sameSender("600-100-200", "+48600100200"))                         // bez kierunkowego: końcówka
+        #expect(!MessageSpec.sameSender("+48 600 100 200", "+44600100200"))                    // inny kraj, ta sama końcówka
+        #expect(!MessageSpec.sameSender("600100200", "+48٦٠٠١٠٠٢٠٠"))                           // cyfry arabskie to nie numer
+        #expect(MessageSpec.sameSender("Jan@Example.com", "jan@example.com"))
+    }
+}

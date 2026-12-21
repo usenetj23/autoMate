@@ -50,8 +50,12 @@ final class FloatingStatusChip {
 
     /// Bez efektu, gdy ukryta.
     func update(symbol: String, toolTip: String) {
-        guard panel.isVisible, symbol != self.symbol else { return }
-        show(symbol: symbol, toolTip: toolTip)
+        guard panel.isVisible else { return }
+        if symbol != self.symbol {
+            show(symbol: symbol, toolTip: toolTip)
+        } else {
+            background.toolTip = toolTip                                  // nowy komunikat przy tej samej ikonie
+        }
     }
 
     private func rebuild(toolTip: String) {

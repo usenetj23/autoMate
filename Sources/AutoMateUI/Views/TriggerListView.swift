@@ -2,7 +2,7 @@ import AutoMateCore
 import AutoMateTriggers
 import SwiftUI
 
-/// Lewa kolumna: wyszukiwarka, błędy plików, wyzwalacze w sekcjach, „Dodaj wyzwalacz”.
+/// Lewa kolumna: wyszukiwarka, błędy plików, wyzwalacze w sekcjach, „Nowy wyzwalacz”.
 struct TriggerListView: View {
     let model: MainWindowModel
 
@@ -48,7 +48,7 @@ struct TriggerListView: View {
 
     private var footer: some View {
         SidebarFooter {
-            Button { model.navigate(to: .add) } label: { Label("Dodaj wyzwalacz", systemImage: "plus") }
+            Button { model.navigate(to: .add) } label: { Label("Nowy wyzwalacz", systemImage: "plus") }
         } trailing: {
             SidebarIconButton(systemImage: "gearshape", help: L("Ustawienia")) { model.navigate(to: .settings) }
         }
@@ -94,7 +94,8 @@ private struct TriggerRow: View {
 
     private func lastRunLine(_ run: TriggerRun) -> some View {
         let failure = run.outcome.failureMessage
-        return Text(model.lastRunText(run))
+        // Co minutę od nowa: „dziś 17:30” po północy ma przejść we „wczoraj” także przy otwartym oknie (tylko ten wiersz).
+        return TimelineView(.everyMinute) { _ in Text(model.lastRunText(run)) }
             .font(.caption)
             .foregroundStyle(failure == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
             .lineLimit(1)
@@ -110,7 +111,7 @@ private struct StateDot: View {
 
     private var description: String {
         if !enabled { return L("Wyłączony") }
-        return problem ?? (paused ? L("Wstrzymany") : "Włączony")
+        return problem ?? (paused ? L("Wstrzymany") : L("Włączony"))
     }
 
     var body: some View {

@@ -6,7 +6,8 @@ import ImageIO
 public enum EXIFDate {
     /// `DateTimeOriginal` (moment wciśnięcia migawki), potem `DateTimeDigitized`, na końcu `DateTime` z TIFF.
     public static func read(at url: URL, fallbackTimeZone: TimeZone = .current) -> Date? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+        guard !DatalessFile.isDataless(url.path),
+              let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
         let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
         let tiff = props[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
@@ -47,7 +48,8 @@ public enum EXIFDate {
 /// Miejsce wykonania zdjęcia z EXIF GPS (`GPSLatitude` + `GPSLatitudeRef`, to samo dla długości). Dane zostają lokalnie.
 public enum EXIFGPS {
     public static func read(at url: URL) -> GPSCoordinate? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+        guard !DatalessFile.isDataless(url.path),
+              let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let gps = props[kCGImagePropertyGPSDictionary] as? [CFString: Any] else { return nil }
         return coordinate(latitude: (gps[kCGImagePropertyGPSLatitude] as? NSNumber)?.doubleValue, latitudeRef: gps[kCGImagePropertyGPSLatitudeRef] as? String,

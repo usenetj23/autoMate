@@ -19,6 +19,8 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0"),
+        // Aktualizacje: pobiera, weryfikuje (EdDSA) i instaluje nowe wydania z GitHuba. Tylko w pliku wykonywalnym.
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0"),
     ],
     targets: [
         // Rdzeń Modułu Nasłuchu Zdarzeń: czysty Swift + Foundation, bez zależności systemowych,
@@ -80,11 +82,16 @@ let package = Package(
         ]),
         .executableTarget(
             name: "automate",
-            dependencies: ["AutoMateApp", "AutoMateRules", "AutoMateActions", "AutoMateTriggers", "AutoMateUI", "AutoMateFiles", "AutoMateSources"],
+            dependencies: [
+                "AutoMateApp", "AutoMateRules", "AutoMateActions", "AutoMateTriggers", "AutoMateUI", "AutoMateFiles", "AutoMateSources",
+                .product(name: "Sparkle", package: "Sparkle"),
+            ],
             // Info.plist osadzony w pliku wykonywalnym: TCC pyta o kalendarz z właściwym opisem.
+            // Sparkle.framework kopiuje do Contents/Frameworks Support/build-app.sh.
             linkerSettings: [.unsafeFlags([
                 "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
                 "-Xlinker", "__info_plist", "-Xlinker", "Support/Info.plist",
+                "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
             ])]),
     ]
 )

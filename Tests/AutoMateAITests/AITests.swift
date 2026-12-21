@@ -11,6 +11,24 @@ import Testing
         #expect(AIEndpoint.parse("ftp://x") == .failure(.invalidEndpoint))
         #expect(AIEndpoint.parse("http://134744072") == .failure(.remoteNeedsHTTPS))          // 8.8.8.8 zapisane liczbą
     }
+
+    /// Klucz jawnym tekstem tylko do adresu, którego nie da się podszyć w sieci lokalnej (nazwę `.local` czy jednoczłonową może
+    /// rozgłosić każde urządzenie w tej samej sieci).
+    @Test func aKeyGoesOverHTTPOnlyToLoopbackOrAPrivateAddressLiteral() throws {
+        for allowed in ["https://serwer.local/v1", "http://localhost:1234/v1", "http://127.0.0.1:1234", "http://192.168.1.5:11434", "http://[::1]:8080"] {
+            #expect(try AIEndpoint.parse(allowed).get().allowsKey, "\(allowed)")
+        }
+        #expect(try !AIEndpoint.parse("http://serwer.local:1234/v1").get().allowsKey)
+        // Goła nazwa uzupełniana domeną z DNS sieci to host zdalny: bez https nie wolno wysłać nawet promptu.
+        #expect(throws: AIError.remoteNeedsHTTPS) { try AIEndpoint.parse("http://serwer:1234/v1").get() }
+    }
+
+    @Test func theProviderRefusesToSendAKeyInClearText() async throws {
+        let endpoint = try AIEndpoint.parse("http://serwer.local:1234/v1").get()
+        await #expect(throws: AIError.keyNeedsHTTPS) {
+            try await OpenAICompatibleProvider.listModels(endpoint: endpoint, apiKey: "sekret")
+        }
+    }
 }
 
 @Suite struct ScriptAuthorTests {

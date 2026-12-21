@@ -48,6 +48,21 @@ struct SystemProcessRunnerTests {
         #expect(result.stdout.utf8.count == 500_000)
     }
 
+    @Test("wyjście ponad limit jest obcinane, a nie trzymane w pamięci")
+    func outputIsCapped() async throws {
+        let bytes = SystemProcessRunner.maxOutputBytes + 300_000
+        let result = try await runner.run(request("/bin/sh", ["-c", "yes x | head -c \(bytes)"]))
+        #expect(result.stdout.utf8.count == SystemProcessRunner.maxOutputBytes)
+    }
+
+    @Test("proces wnuka trzymający potok nie zawiesza wykonawcy")
+    func backgroundGrandchildDoesNotBlock() async throws {
+        let started = Date()
+        let result = try await runner.run(request("/bin/sh", ["-c", "echo gotowe; /bin/sleep 20 &"]))
+        #expect(result.stdout == "gotowe\n" && result.exitCode == 0)
+        #expect(Date().timeIntervalSince(started) < 5)
+    }
+
     @Test("nieistniejący program kończy się błędem, nie crashem")
     func missingExecutable() async {
         await #expect(throws: (any Error).self) {

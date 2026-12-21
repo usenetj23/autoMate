@@ -21,3 +21,16 @@ import Testing
         #expect(result.output.trimmingCharacters(in: .whitespacesAndNewlines) == "/tmp/x y")
     }
 }
+
+@Suite struct ProcessGroupKillTests {
+    @Test func aTimedOutScriptTakesItsChildrenWithIt() throws {
+        let pidFile = FileManager.default.temporaryDirectory.appendingPathComponent("child-\(UUID().uuidString)").path
+        defer { try? FileManager.default.removeItem(atPath: pidFile) }
+        let result = try SystemFileProcessRunner().run("/bin/sh", ["-c", "sleep 60 & echo $! > '\(pidFile)'; wait"], timeout: 1)
+        #expect(result.timedOut)
+        let child = try #require(pid_t(try String(contentsOfFile: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        var alive = kill(child, 0) == 0
+        for _ in 0..<50 where alive { usleep(20_000); alive = kill(child, 0) == 0 }
+        #expect(!alive)                                                                   // `sleep` nie został sierotą
+    }
+}

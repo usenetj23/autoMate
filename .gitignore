@@ -21,3 +21,6 @@
 
 # Cudze eksporty Hazela (zawierają obce dane)
 Tests/AutoMateHazelImportTests/Fixtures/
+
+# Python
+__pycache__/

@@ -147,6 +147,21 @@ public final class FileRuleEngine: @unchecked Sendable {
         }
     }
 
+    /// Wskazane pliki (jawne wywołanie, np. akcja Skrótów): na kolejce silnika, więc nie równolegle ze skanem, i z tymi samymi
+    /// kontrolami co skan — folder musi być włączony, plik musi leżeć w jego zasięgu (głębokość), niegotowy plik (pobierany,
+    /// pusty z sąsiednim `.part`) jest pomijany. Pliki poza folderem nie wracają w wyniku.
+    public func process(paths: [String], folderID: UUID, dryRun: Bool) -> [RuleRunResult] {
+        queue.sync { [self] in
+            guard let folder = lock.withLock({ folders.first { $0.id == folderID && $0.enabled } }) else { return [] }
+            var reserved = Set<String>()
+            let results = paths.filter { UndoCoordinator.covers(folder, path: $0) }.compactMap {
+                evaluate($0, in: folder, immediate: true, explicitDryRun: dryRun, reserved: &reserved)
+            }
+            rearm()
+            return results
+        }
+    }
+
     /// Czeka, aż skończy się praca już zakolejkowana (testy i zamykanie).
     public func drain() { queue.sync {} }
 
@@ -214,6 +229,13 @@ public final class FileRuleEngine: @unchecked Sendable {
 
     private func handle(_ paths: [String], _ folderID: UUID) {
         guard lock.withLock({ running }), let folder = lock.withLock({ folders.first { $0.id == folderID && $0.enabled } }) else { return }
+        // Zmiana o ścieżce samego folderu = system zgubił zdarzenia (przepełnienie, zmiana nad folderem): przegląd całości.
+        let roots: Set<String> = [folder.path, FolderTarget.realPath(folder.path)]
+        if paths.contains(where: roots.contains) {
+            _ = scan(folder, immediate: false, explicitDryRun: nil)
+            rearm()
+            return
+        }
         var reserved = Set<String>()
         for path in Set(paths) where UndoCoordinator.covers(folder, path: path) {
             _ = evaluate(path, in: folder, immediate: false, explicitDryRun: nil, reserved: &reserved)
@@ -225,23 +247,9 @@ public final class FileRuleEngine: @unchecked Sendable {
 
     private func scan(_ folder: WatchedFolder, immediate: Bool, explicitDryRun: Bool?) -> [RuleRunResult] {
         var reserved = Set<String>()
-        return items(in: folder.path, depth: 0, limit: folder.recursionDepth).compactMap {
+        return SystemFileFilter.items(in: folder.path, depthLimit: folder.recursionDepth, attributes: attributes).compactMap {
             evaluate($0, in: folder, immediate: immediate, explicitDryRun: explicitDryRun, reserved: &reserved)
         }
-    }
-
-    /// Elementy folderu (pliki i foldery) z podfolderami do `limit` poziomów; śmieci systemowe i pobierane pliki pomijane.
-    private func items(in directory: String, depth: Int, limit: Int) -> [String] {
-        guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory) else { return [] }
-        var out: [String] = []
-        for name in names.sorted() where SystemFileFilter.classify(name: name) == .process {
-            let path = (directory as NSString).appendingPathComponent(name)
-            out.append(path)
-            if depth < limit, let snapshot = try? attributes.read(path: path), SystemFileFilter.shouldDescend(into: snapshot) {
-                out += items(in: path, depth: depth + 1, limit: limit)
-            }
-        }
-        return out
     }
 
     private func evaluate(

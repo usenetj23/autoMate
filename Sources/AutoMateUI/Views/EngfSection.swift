@@ -31,12 +31,15 @@ struct EngfSection: View {
 
     @ViewBuilder private var fields: some View {
         Toggle(compact ? "Polecenie eNGF" : "Wyślij polecenie do eNGF", isOn: isOn)
+            .infoTip(L("Gdy wyzwalacz zadziała, autoMate wyda wybrane polecenie zaporze eNGF (musi być w folderze Aplikacje). Poza włączeniem blokady ruchu eNGF musi na to zezwalać w swoich ustawieniach (Data, dostęp dla engfctl)."))
         if let command = editor.engfCommand(scope) {
             Picker("Polecenie", selection: entry) {
                 ForEach(EngfCommand.entries, id: \.path) { Text($0.title).tag($0.path) }
             }
+            .infoTip(L("Co ma zrobić eNGF: włączyć lub wyłączyć blokadę ruchu (Lockdown), wznowić ochronę, przełączyć tryb (pytaj albo odmawiaj) lub profil. Poleceń wyłączających ochronę celowo nie ma na liście."))
             if EngfCommand.entry(for: command)?.takesProfile == true {
                 TextField("Nazwa profilu", text: profile).multilineTextAlignment(.trailing)
+                    .infoTip(L("Nazwa profilu dokładnie tak, jak w eNGF (do 100 znaków, nie może zaczynać się od „-”)."))
             }
             if !compact {
                 Text("Wymaga w eNGF: Ustawienia, Data, dostęp dla engfctl razem z prawem do zmian. Samo włączenie blokady ruchu tego prawa nie potrzebuje.")

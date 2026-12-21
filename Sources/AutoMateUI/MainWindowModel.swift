@@ -259,5 +259,7 @@ public final class MainWindowModel {
     public func windowClosed() {
         pendingRoute = nil
         go(to: .none)
+        fileRules?.close()
+        storedFilesUI = nil                                   // historia, podgląd i test reguły nie zostają w pamięci po zamknięciu
     }
 }

@@ -21,6 +21,12 @@ public enum VolumeIdentifier {
         return Int64(bitPattern: (hash & 0x3FFF_FFFF_FFFF_FFFF) | marker)
     }
 
+    /// Po podłączeniu lub odłączeniu dysku: system może dać ten sam `st_dev` innemu woluminowi, a stary wpis przypisałby jego
+    /// plikom tożsamość (i dopasowania reguł) poprzedniego dysku.
+    public static func forgetMountedDevices() {
+        cache.withLock { byRawDevice.removeAll() }
+    }
+
     /// Numer do zapisu w `FileIdentity` dla pliku na urządzeniu `rawDevice` (`st_dev`). Bez UUID woluminu zostaje surowy `st_dev`.
     static func stableDevice(rawDevice: Int64, path: String) -> Int64 {
         if let known = cache.withLock({ byRawDevice[rawDevice] }) { return known }

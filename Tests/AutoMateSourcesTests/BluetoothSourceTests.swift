@@ -25,9 +25,9 @@ struct BluetoothSourceTests {
 
     @Test("dwa urządzenia o tej samej nazwie zostają rozróżnione adresem")
     func duplicateNames() {
-        let a = BluetoothDevice(name: "Rival 3", address: "aa"), b = BluetoothDevice(name: "Rival 3", address: "bb")
+        let a = BluetoothDevice(name: "Mysz BT 3", address: "aa"), b = BluetoothDevice(name: "Mysz BT 3", address: "bb")
         let s = BluetoothStateMapper.state(from: BluetoothSnapshot(connected: [a, b]))
-        #expect(s["bluetooth.connected"] == .set(["Rival 3"]))
+        #expect(s["bluetooth.connected"] == .set(["Mysz BT 3"]))
         #expect(s["bluetooth.addresses"] == .set(["aa", "bb"]))
         #expect(s["bluetooth.count"] == 2)
     }

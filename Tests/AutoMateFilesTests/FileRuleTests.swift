@@ -5,7 +5,7 @@ import Testing
 @Suite struct FileRuleTests {
     @Test func theUsersHazelRulesAreExpressibleAndValid() {
         for rule in [HazelSamples.moveToTrash, HazelSamples.newlyAdded, HazelSamples.installTag, HazelSamples.screenshots,
-                     HazelSamples.obsidian, HazelSamples.sort] {
+                     HazelSamples.textFiles, HazelSamples.sort] {
             #expect(rule.problems.isEmpty, "\(rule.name): \(rule.problems)")
         }
         #expect(HazelSamples.newlyAdded.continueMatching && !HazelSamples.moveToTrash.continueMatching)
@@ -82,7 +82,7 @@ import Testing
 
     @Test func theWholeSetSurvivesAJSONRoundTrip() throws {
         let set = FileRuleSet(folders: [WatchedFolder(path: "~/Downloads", recursionDepth: 2, previewOnly: false, rules: [
-            HazelSamples.moveToTrash, HazelSamples.installTag, HazelSamples.obsidian,
+            HazelSamples.moveToTrash, HazelSamples.installTag, HazelSamples.textFiles,
             FileRule(name: "Daty", conditions: .group(.any, [
                 .leaf(Condition(.dateModified, .isBefore, .date(Date(timeIntervalSince1970: 1_700_000_000)))),
                 .group(.none, [.leaf(Condition(.size, .greaterThan, .number(1 << 40)))]),

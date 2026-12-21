@@ -140,7 +140,7 @@ struct FilesSidebar: View {
             Button("Przesuń wyżej") { Task { await model.moveGroup(title, by: -1) } }.disabled(model.groupNames.first == title)
             Button("Przesuń niżej") { Task { await model.moveGroup(title, by: 1) } }.disabled(model.groupNames.last == title)
             Divider()
-            Button("Usuń grupę (foldery zostają)", role: .destructive) { Task { await model.deleteGroup(title) } }
+            Button("Usuń grupę (foldery zostają)…", role: .destructive) { FilesActions.deleteGroup(title, model) }
         }
     }
 
@@ -154,7 +154,7 @@ struct FilesSidebar: View {
             Button("Nowa grupa…") { FilesActions.newGroup(model, moving: folder.id) }
         }
         Button(folder.enabled ? "Wyłącz folder" : "Włącz folder") { Task { await model.setFolderEnabled(folder.id, !folder.enabled) } }
-        Button("Usuń folder z listy", role: .destructive) { Task { await model.removeFolder(folder.id) } }
+        Button("Usuń folder z listy…", role: .destructive) { FilesActions.removeFolder(folder, model) }
     }
 
     private var query: String { ui.searchText.trimmingCharacters(in: .whitespaces) }
@@ -193,7 +193,7 @@ struct FilesSidebar: View {
             }
         }
         Divider()
-        Button("Usuń", role: .destructive) { Task { await model.deleteRule(rule.id, in: folder.id) } }
+        Button("Usuń regułę…", role: .destructive) { FilesActions.deleteRule(rule, in: folder.id, model) }
     }
 }
 
@@ -213,10 +213,42 @@ enum FilesActions {
     }
 
     @MainActor static func testRule(_ model: FileRulesModel, _ ui: FilesUIState, service: any FileRulesServing) {
-        guard case .rule(let folderID, let ruleID) = model.route, let folder = model.folder(folderID),
-              let rule = folder.rules.first(where: { $0.id == ruleID }) else { return }
+        guard case .rule(let folderID, let ruleID) = model.route, let folder = model.folder(folderID) else { return }
+        // Test tego, co jest w formularzu (także niezapisanej albo nowej reguły); szkic z błędami — zapisana wersja.
+        let draft = model.editor.flatMap { $0.errors.isEmpty ? $0.result() : nil }
+        guard let rule = draft ?? folder.rules.first(where: { $0.id == ruleID }) else { return }
         ui.ruleTestName = rule.name
-        ui.ruleTest = FilePreviewModel(folder: folder, service: service, ruleID: ruleID, currentFolder: { [model] in model.folder(folderID) })
+        ui.ruleTest = FilePreviewModel(folder: folder, service: service, rule: rule, currentFolder: { [model] in model.folder(folderID) })
+    }
+
+    // MARK: - Usuwanie (zawsze z potwierdzeniem, jak w wyzwalaczach)
+
+    @MainActor static func deleteRule(_ rule: FileRule, in folderID: UUID, _ model: FileRulesModel) {
+        guard confirmDeletion(L("Usunąć regułę „\(rule.name)”?"), L("Tej operacji nie można cofnąć.")) else { return }
+        Task { await model.deleteRule(rule.id, in: folderID) }
+    }
+
+    @MainActor static func removeFolder(_ folder: WatchedFolder, _ model: FileRulesModel) {
+        let name = (folder.path as NSString).lastPathComponent
+        guard confirmDeletion(L("Usunąć folder „\(name)” z listy?"),
+                              L("Jego reguły (\(folder.rules.count)) zostaną usunięte. Pliki w folderze zostają nietknięte.")) else { return }
+        Task { await model.removeFolder(folder.id) }
+    }
+
+    @MainActor static func deleteGroup(_ title: String, _ model: FileRulesModel) {
+        guard confirmDeletion(L("Usunąć grupę „\(title)”?"), L("Foldery z tej grupy zostają, tylko bez grupy.")) else { return }
+        Task { await model.deleteGroup(title) }
+    }
+
+    @MainActor private static func confirmDeletion(_ title: String, _ message: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.alertStyle = .warning
+        let delete = alert.addButton(withTitle: L("Usuń"))
+        delete.hasDestructiveAction = true
+        alert.addButton(withTitle: L("Anuluj"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     @MainActor static func showStatus(_ ui: FilesUIState) { ui.statusModel = FileStatusModel(service: ui.service) }
@@ -229,7 +261,7 @@ enum FilesActions {
 
     /// Nowa grupa (jak „New Group” w Hazelu); gdy podano folder, trafia do niej od razu.
     @MainActor static func newGroup(_ model: FileRulesModel, moving folderID: UUID? = nil) {
-        guard let name = promptText(title: "Nowa grupa", message: L("Nazwa grupy folderów (np. Kalendarz, Zwift)."), initial: "", button: L("Utwórz")) else { return }
+        guard let name = promptText(title: "Nowa grupa", message: L("Nazwa grupy folderów (np. Praca, Zdjęcia)."), initial: "", button: L("Utwórz")) else { return }
         Task {
             await model.addGroup(name)
             if let folderID { await model.setFolderGroup(folderID, name) }

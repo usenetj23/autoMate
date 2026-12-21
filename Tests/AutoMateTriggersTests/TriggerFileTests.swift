@@ -32,7 +32,7 @@ import AutoMateSources
                 name: "Zasilanie", cooldown: .seconds(3600), kind: .power(batteryThreshold: 20),
                 events: [.batteryBelow, .acAdapterConnected]),
             Trigger(
-                name: "Mysz", kind: .bluetooth(devices: [NamedRef(id: "AA-BB-CC", name: "Rival 3")]),
+                name: "Mysz", kind: .bluetooth(devices: [NamedRef(id: "AA-BB-CC", name: "Mysz BT 3")]),
                 events: [.connected]),
             Trigger(
                 name: "Okno",

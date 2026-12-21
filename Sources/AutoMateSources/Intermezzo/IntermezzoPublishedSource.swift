@@ -87,6 +87,13 @@ public enum IntermezzoKeys {
     public static let breaksSkipped: StateKey = "intermezzo.breaks_skipped"
     public static let breaksPostponed: StateKey = "intermezzo.breaks_postponed"
 
+    /// Wszystkie klucze Intermezzo (z opublikowanego stanu i starego odczytu), np. do walidacji `config.yaml`.
+    public static let all: Set<StateKey> = [
+        running, timer, away, focus, focusModes, meeting, workZone, keepAwake, lightOn, lightKelvin, nextBreak, pauseReasons,
+        screenLocked, vpn, watchingVideo, breakKind, nextBreakAt, breakEndsAt, inWorkingHours, workZoneSources,
+        breaksCompleted, breaksSkipped, breaksPostponed, IntermezzoSource.breakKey, IntermezzoSource.awakeKey,
+    ]
+
     static func counter(forEvent event: String) -> StateKey? {
         switch event {
         case "breakCompleted": breaksCompleted
@@ -124,11 +131,15 @@ public final class IntermezzoPublishedSource: EventSource, @unchecked Sendable {
     private var state = IntermezzoPublishedState()
     private var running = false
     private var counters: [StateKey: Int] = [:]
+    /// Czuwanie włączone przez użytkownika: w czasie przerwy zostaje przy wartości sprzed niej (jak w `IntermezzoSource.tick`).
+    private var userAwake = false
     private var stopObserving: (@Sendable () -> Void)?
 
     public init(publisher: any IntermezzoPublishing) { self.publisher = publisher }
 
-    public static func values(_ state: IntermezzoPublishedState, running: Bool, counters: [StateKey: Int]) -> [StateKey: StateValue] {
+    public static func values(
+        _ state: IntermezzoPublishedState, running: Bool, counters: [StateKey: Int], userAwake: Bool? = nil
+    ) -> [StateKey: StateValue] {
         // Bez działającego Intermezzo plik jest nieaktualny: wszystko „wyłączone”.
         let s = running ? state : IntermezzoPublishedState()
         var out: [StateKey: StateValue] = [
@@ -140,7 +151,7 @@ public final class IntermezzoPublishedSource: EventSource, @unchecked Sendable {
             IntermezzoKeys.nextBreak: .string(s.nextBreakKind), IntermezzoKeys.pauseReasons: .set(s.pauseReasons),
             IntermezzoKeys.screenLocked: .bool(s.screenLocked), IntermezzoKeys.vpn: .bool(s.vpnConnected),
             IntermezzoKeys.watchingVideo: .bool(s.watchingVideo),
-            IntermezzoSource.breakKey: .bool(s.onBreak), IntermezzoSource.awakeKey: .bool(s.keepAwake),
+            IntermezzoSource.breakKey: .bool(s.onBreak), IntermezzoSource.awakeKey: .bool(running && (userAwake ?? s.keepAwake)),
             IntermezzoKeys.breakKind: .string(s.breakKind ?? ""), IntermezzoKeys.workZoneSources: .set(s.workZoneSources),
         ]
         // Pola opcjonalne: klucz istnieje tylko, gdy Intermezzo podaje wartość (inaczej reguła widziałaby „zawsze fałsz”).
@@ -153,23 +164,36 @@ public final class IntermezzoPublishedSource: EventSource, @unchecked Sendable {
         return out
     }
 
-    private var snapshotLocked: [StateKey: StateValue] { Self.values(state, running: running, counters: counters) }
+    private var snapshotLocked: [StateKey: StateValue] { Self.values(state, running: running, counters: counters, userAwake: userAwake) }
+
+    /// Przerwa podtrzymuje wybudzenie Maca, ale nie jest „włączeniem czuwania”: w jej trakcie wartość się nie zmienia.
+    private func updateUserAwake() {
+        if !running { userAwake = false } else if !state.onBreak { userAwake = state.keepAwake }
+    }
 
     public func start(emit: @escaping @Sendable (StateUpdate) -> Void) async throws {
         guard let data = publisher.readState(), let first = IntermezzoPublishedState(json: data) else {
             throw SourceError.unavailable(L("Intermezzo nie publikuje stanu (włącz „Automation: state and events” w jego ustawieniach)"))
         }
         let isRunning = publisher.isRunning
-        let stop = publisher.observe(
-            onState: { [weak self] json in self?.stateChanged(json) },
-            onEvent: { [weak self] event in self?.event(event) },
-            onRunningChanged: { [weak self] in self?.runningChanged() })
+        // Stan i `emit` przed obserwatorami: powiadomienie, które przyjdzie w trakcie ich instalowania, trafia już na właściwy stan
+        // (wcześniej było gubione, a potem nadpisywane starszym odczytem pliku).
         lock.withLock {
             self.emit = emit
             state = first
             running = isRunning
-            stopObserving = stop
+            userAwake = isRunning && first.keepAwake && !first.onBreak
         }
+        let stop = publisher.observe(
+            onState: { [weak self] json in self?.stateChanged(json) },
+            onEvent: { [weak self] event in self?.event(event) },
+            onRunningChanged: { [weak self] in self?.runningChanged() })
+        let stoppedMeanwhile = lock.withLock { () -> Bool in
+            guard self.emit != nil else { return true }
+            stopObserving = stop
+            return false
+        }
+        if stoppedMeanwhile { stop() }
     }
 
     public func stop() async {
@@ -188,6 +212,7 @@ public final class IntermezzoPublishedSource: EventSource, @unchecked Sendable {
         lock.withLock {
             guard let emit else { return }
             change()
+            updateUserAwake()
             let values = snapshotLocked
             let optional: Set<StateKey> = [IntermezzoKeys.nextBreakAt, IntermezzoKeys.breakEndsAt, IntermezzoKeys.inWorkingHours]
             emit(StateUpdate(set: values, removing: optional.filter { values[$0] == nil }))
@@ -273,23 +298,40 @@ public struct SystemIntermezzoPublisher: IntermezzoPublishing {
         onRunningChanged: @escaping @Sendable () -> Void
     ) -> @Sendable () -> Void {
         let center = DistributedNotificationCenter.default()
-        let workspace = NSWorkspace.shared.notificationCenter
         let bundle = IntermezzoCommand.bundleIdentifier
+        // Intermezzo to aplikacja paska menu (bez Docka): `didLaunch/didTerminateApplicationNotification` jej nie obejmują, więc
+        // uruchomienie i zamknięcie wykrywa KVO listy działających aplikacji; bramka przepuszcza tylko faktyczną zmianę.
+        let gate = RunningGate(initial: isRunning)
+        let applications = NSWorkspace.shared.observe(\.runningApplications, options: [.new]) { workspace, _ in
+            let running = workspace.runningApplications.contains { $0.bundleIdentifier == bundle && !$0.isTerminated }
+            if gate.update(running) { onRunningChanged() }
+        }
         let tokens: [(NotificationCenter, NSObjectProtocol)] = [
-            (center, center.addObserver(forName: Self.stateNotification, object: nil, queue: nil) { note in
+            (center, center.addImmediateObserver(forName: Self.stateNotification) { note in
                 onState((note.userInfo?["json"] as? String).map { Data($0.utf8) })
             }),
-            (center, center.addObserver(forName: Self.eventNotification, object: nil, queue: nil) { note in
+            (center, center.addImmediateObserver(forName: Self.eventNotification) { note in
                 if let event = note.userInfo?["event"] as? String { onEvent(event) }
-            }),
-            (workspace, workspace.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: nil) { note in
-                if (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier == bundle { onRunningChanged() }
-            }),
-            (workspace, workspace.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: nil) { note in
-                if (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier == bundle { onRunningChanged() }
             }),
         ]
         nonisolated(unsafe) let owned = tokens
-        return { for (c, token) in owned { c.removeObserver(token) } }
+        nonisolated(unsafe) let observation = applications
+        return { for (c, token) in owned { c.removeObserver(token) }; observation.invalidate() }
+    }
+}
+
+/// Przepuszcza tylko zmianę „działa / nie działa” (KVO listy aplikacji odzywa się przy każdej aplikacji w systemie).
+final class RunningGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last: Bool
+
+    init(initial: Bool) { last = initial }
+
+    /// `true`, gdy wartość różni się od poprzedniej.
+    func update(_ value: Bool) -> Bool {
+        lock.withLock {
+            defer { last = value }
+            return last != value
+        }
     }
 }

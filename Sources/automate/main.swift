@@ -10,6 +10,10 @@ import CoreLocation
 import Foundation
 import UserNotifications
 
+// Wiersze startowe („konfiguracja OK…”) mają być widoczne od razu także przy przekierowaniu do pliku (domyślnie stdout jest
+// wtedy buforowany w całości i pojawia się dopiero przy wyjściu).
+setvbuf(stdout, nil, _IOLBF, 0)
+
 // automate [--config <plik>] [--validate] [--verbose] [--notify-test]
 //          [--files-validate | --files-plan [folder] | --files-run [folder] | --files-baseline [folder] | --files-import <plik.hazelrules> [folder]]
 var path = DefaultPaths.configuration
@@ -48,7 +52,7 @@ while let argument = cursor.next() {
     case "--verbose": verbose = true
     case "--notify-test": notifyTest = true
     case "--location-probe":
-        // Diagnostyka Lokalizacji: stan zgody przed i po prośbie (wynik w /tmp/automate-location.txt). Uruchamiaj przez `open -W -n … --args`.
+        // Diagnostyka Lokalizacji: stan zgody przed i po prośbie (wynik w $TMPDIR/automate-location.txt). Uruchamiaj przez `open -W -n … --args`.
         final class Delegate: NSObject, CLLocationManagerDelegate {}
         let delegate = Delegate()
         let manager = CLLocationManager()
@@ -57,7 +61,7 @@ while let argument = cursor.next() {
         manager.requestWhenInUseAuthorization()
         RunLoop.main.run(until: Date().addingTimeInterval(15))
         out += "po: \(manager.authorizationStatus.rawValue)\n"
-        try? out.write(toFile: "/tmp/automate-location.txt", atomically: true, encoding: .utf8)
+        try? out.write(toFile: NSTemporaryDirectory() + "automate-location.txt", atomically: true, encoding: .utf8)
         exit(0)
     case "--fda-probe":
         // Diagnostyka Pełnego dostępu do dysku: co z chronionych ścieżek da się odczytać z tożsamością aplikacji.
@@ -74,7 +78,7 @@ while let argument = cursor.next() {
                 out += "\(rel): \(FileHandle(forReadingAtPath: full) != nil ? "OK" : "odmowa")\n"
             }
         }
-        try? out.write(toFile: "/tmp/automate-fda.txt", atomically: true, encoding: .utf8)
+        try? out.write(toFile: NSTemporaryDirectory() + "automate-fda.txt", atomically: true, encoding: .utf8)
         exit(0)
     case "--files-validate": filesMode = .validate
     case "--files-plan": filesMode = .plan(folder: cursor.nextValue())
@@ -90,11 +94,17 @@ while let argument = cursor.next() {
         let directory = cursor.nextValue()
         filesMode = .importHazelLibrary(directory: directory, apply: false)
     case "--apply":
-        if case .importHazelLibrary(let directory, _)? = filesMode { filesMode = .importHazelLibrary(directory: directory, apply: true) }
+        guard case .importHazelLibrary(let directory, _)? = filesMode else {
+            FileHandle.standardError.write(Data("--apply działa tylko po --files-import-library\n".utf8))
+            exit(64)
+        }
+        filesMode = .importHazelLibrary(directory: directory, apply: true)
     default:
         FileHandle.standardError.write(Data("""
             nieznany argument: \(argument)
-            użycie: automate [--config <plik>] [--validate] [--verbose] [--notify-test] [--files-validate | --files-plan [folder] | --files-run [folder] | --files-baseline [folder] | --files-import <plik.hazelrules> [folder]]
+            użycie: automate [--config <plik>] [--validate] [--verbose] [--notify-test] [--location-probe] [--fda-probe]
+                             [--files-validate | --files-plan [folder] | --files-run [folder] | --files-baseline [folder]
+                              | --files-import <plik.hazelrules> [folder] | --files-import-library [katalog] [--apply]]
 
             """.utf8))
         exit(64)
@@ -220,12 +230,47 @@ do {
 }
 if validateOnly { exit(0) }
 
+/// Jeden demon na katalog danych, także między trybem CLI a aplikacją: dwa procesy uruchamiałyby te same wyzwalacze i reguły
+/// plikowe na tych samych folderach (podwójne akcje, wyścig przeniesień) i pisały do jednej bazy historii. Blokada `flock` znika
+/// sama z końcem procesu, także po awarii.
+let instanceLock: Int32 = {
+    let url = path.deletingLastPathComponent().appendingPathComponent("daemon.lock")
+    try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let descriptor = open(url.path, O_RDWR | O_CREAT, 0o600)
+    guard descriptor >= 0 else {
+        let reason = String(cString: strerror(errno))
+        FileHandle.standardError.write(Data("nie można utworzyć blokady \(url.path): \(reason)\n".utf8))
+        exit(73)                                                  // EX_CANTCREAT, a nie „inny demon”
+    }
+    guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
+        FileHandle.standardError.write(Data("inny proces autoMate już działa na \(url.deletingLastPathComponent().path); kończę\n".utf8))
+        exit(75)
+    }
+    return descriptor
+}()
+_ = instanceLock
+
 /// Zadanie launchd (start przy logowaniu), a nie uruchomienie przez użytkownika.
 let launchedByAgent = ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == "pl.automate.daemon"
 // Pod launchd stderr idzie do logu sam; przy `open` trafia w próżnię, więc GUI dopisuje wprost.
 let logFile: DiagnosticLogFile? = guiMode && !launchedByAgent ? DiagnosticLogFile(url: DefaultPaths.log) : nil
 
+/// Co ile wierszy sprawdzać rozmiar logu (przycięcie jest tanie, ale `fstat` przy każdej linii jest zbędny).
+final class LogLineCounter: @unchecked Sendable {
+    static let checkEvery = 500
+    private let lock = NSLock()
+    private var count = 0
+    func next() -> Bool { lock.withLock { count += 1; return count % Self.checkEvery == 1 } }
+}
+let logLines = LogLineCounter()
+
+/// Przycięcie i zapis pod jedną blokadą: linia dopisana między odczytem końcówki a przycięciem przepadłaby albo nadpisała
+/// początek pliku.
+let logWriteLock = NSLock()
+
 @Sendable func writeLog(_ line: String) {
+    logWriteLock.lock(); defer { logWriteLock.unlock() }
+    if logLines.next() { DiagnosticLogFile.trimIfNeeded(DefaultPaths.log) }   // także plik stderr pod launchd
     let stamp = ISO8601DateFormatter().string(from: Date())
     let text = "\(stamp) \(line)"
     logFile?.append(text)
@@ -303,7 +348,7 @@ let fileRuleHost: FileRuleHost? = fileHistory.map { history in
         makeEngine: { folders in
             FileRuleEngine(
                 folders: folders, processor: FileRuleProcessor(history: history), history: history,
-                watcher: SystemFolderWatcher(), environment: SystemTimeEnvironment(),
+                watcher: SystemFolderWatcher(mode: .fileRules), environment: SystemTimeEnvironment(),
                 onResult: { event in
                     let rules = event.result.matched.map(\.ruleName).joined(separator: ", ")
                     writeLogIfEnabled("pliki: \(event.result.originalPath) → \(rules)\(event.dryRun ? " (podgląd)" : "")\(event.result.failed ? " [błąd]" : "")")
@@ -400,6 +445,7 @@ _ = wake
 // Dyski: podłączenie i odłączenie rozstrzyga foldery na woluminach od nowa (obcy dysk pod znaną nazwą nigdy nie dostaje reguł).
 let volumeObservers = [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification].map { name in
     NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: nil) { _ in
+        VolumeIdentifier.forgetMountedDevices()
         Task { await fileRuleHost?.volumesChanged() }
     }
 }
@@ -445,7 +491,8 @@ let stopping = StopFlag()
     Task {
         await fileRuleHost?.stop()
         await host.stop()
-        exit(0)
+        // `exit` na głównym wątku: destruktory statyczne nie mogą biec równolegle z pętlą AppKit.
+        await MainActor.run { exit(0) }
     }
 }
 
@@ -487,6 +534,10 @@ if let controller {
         forName: SingleInstance.showWindowNotification, object: nil, queue: .main
     ) { _ in MainActor.assumeIsolated { controller.showWindow() } }
     _ = showObserver
+    // Aktualizacje (Sparkle): tylko w pakiecie .app z kluczem aktualizacji; bez niego model zostaje „niedostępny”.
+    AppUpdater.shared.start(
+        notifier: UserNotificationPoster.isAvailable ? UserNotificationPoster() : nil,
+        log: { message in log?(message) })
     // Uruchomienie przez użytkownika pokazuje okno; start przy logowaniu (zadanie launchd) działa w tle.
     if !launchedByAgent { controller.showWindow() }
     NSApp.run()

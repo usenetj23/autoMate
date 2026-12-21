@@ -96,8 +96,8 @@ public final class FileHistoryModel {
     public func requestClear() { isConfirmingClear = true }
     public func cancelClear() { isConfirmingClear = false }
 
+    /// Bez sprawdzania flagi (zob. `FilePreviewModel.confirmRun`): alert zdążył ją wyzerować, zanim przycisk zadziałał.
     public func confirmClear() async {
-        guard isConfirmingClear else { return }
         isConfirmingClear = false
         do {
             let removed = try service.clearHistory()

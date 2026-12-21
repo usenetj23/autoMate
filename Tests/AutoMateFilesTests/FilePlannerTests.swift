@@ -191,9 +191,9 @@ private func file(_ path: String = "/Users/x/Downloads/a.pdf", _ configure: (ino
     }
 
     @Test func textFilesAreRenamedThenMoved() {
-        let planned = plan(HazelSamples.obsidian.actions, file("/Users/x/Downloads/mail.txt"))
+        let planned = plan(HazelSamples.textFiles.actions, file("/Users/x/Downloads/mail.txt"))
         #expect(planned[0].destination == "/Users/x/Downloads/2026-10-01 mail.txt")
-        #expect(planned[1].source == "/Users/x/Downloads/2026-10-01 mail.txt" && planned[1].destination == NSHomeDirectory() + "/Obsidian/Email/2026-10-01 mail.txt")
+        #expect(planned[1].source == "/Users/x/Downloads/2026-10-01 mail.txt" && planned[1].destination == NSHomeDirectory() + "/Notatki/Poczta/2026-10-01 mail.txt")
     }
 
     @Test func theTrashRuleFromTheUsersHazelPlansExactlyOneTrashStep() {
@@ -233,6 +233,15 @@ private func file(_ path: String = "/Users/x/Downloads/a.pdf", _ configure: (ino
         #expect(on[0].discardsSource && on[0].note?.contains("duplikat") == true)
         let off = planWithDuplicate(.move(destination: FilePattern("/Users/x/Archiwum"), conflict: .number), existing: [], duplicate: "/Users/x/Archiwum/inny.pdf")
         #expect(!off[0].discardsSource && off[0].destination == "/Users/x/Archiwum/a.pdf")
+    }
+
+    @Test func aCopyNeverSendsTheOriginalToTheTrash() {
+        let conflict = plan([.copy(destination: FilePattern("/Users/x/Archiwum"), conflict: .throwAway)], file(), existing: ["/Users/x/Archiwum/a.pdf"])
+        #expect(!conflict[0].discardsSource)
+        if case .skipped = conflict[0].status {} else { Issue.record("kopia przy kolizji ma być pominięta") }
+        let duplicate = planWithDuplicate(.copy(destination: FilePattern("/Users/x/Archiwum"), conflict: .number, options: PlacementOptions(throwAwayDuplicate: true)), existing: [], duplicate: "/Users/x/Archiwum/inny.pdf")
+        #expect(!duplicate[0].discardsSource)
+        if case .skipped = duplicate[0].status {} else { Issue.record("duplikat przy kopii ma być pominięty") }
     }
 
     @Test func keepParentFolderAddsTheParentNameToTheTarget() {

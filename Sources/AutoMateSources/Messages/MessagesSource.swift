@@ -14,12 +14,26 @@ public struct IncomingMessage: Equatable, Sendable {
     }
 }
 
+/// Jedna partia odczytu: wiadomości z tekstem i znacznik, do którego baza została przejrzana (także wiersze bez tekstu).
+public struct MessageBatch: Equatable, Sendable {
+    public var messages: [IncomingMessage]
+    /// Największy przejrzany numer wiersza; następny odczyt zaczyna się za nim.
+    public var scannedThrough: Int64
+    /// `false`: partia była pełna, za znacznikiem mogą być kolejne wiersze.
+    public var isComplete: Bool
+    public init(messages: [IncomingMessage], scannedThrough: Int64, isComplete: Bool) {
+        self.messages = messages
+        self.scannedThrough = scannedThrough
+        self.isComplete = isComplete
+    }
+}
+
 /// Granica z systemem: baza wiadomości. Błędy to `SourceError` (`denied(.fullDiskAccess)`, `unavailable`).
 public protocol MessagesProviding: Sendable {
     /// Największy numer wiersza w bazie (punkt odniesienia przy starcie: istniejące wiadomości nie są ogłaszane).
     func latestRowID() throws -> Int64
-    /// Przychodzące wiadomości tekstowe nowsze niż `rowID`, od najstarszej (bez własnych, reakcji i zdarzeń grupy).
-    func incoming(after rowID: Int64) throws -> [IncomingMessage]
+    /// Przychodzące wiadomości tekstowe nowsze niż `rowID`, od najstarszej (bez własnych, reakcji i zdarzeń grupy), jedna partia.
+    func incoming(after rowID: Int64) throws -> MessageBatch
 }
 
 /// `messages.count` (licznik wiadomości od startu źródła) i `messages.last` (`nadawca\ttreść` ostatniej).
@@ -69,10 +83,20 @@ public final class MessagesSource: EventSource, @unchecked Sendable {
     }
 
     /// Nowe wiadomości od ostatniego znacznika; cała operacja pod blokadą, żeby dwa zdarzenia FSEvents nie policzyły ich podwójnie.
+    /// Partie czytane do skutku (z limitem), żeby zaległe wiadomości nie czekały na kolejne zdarzenie FSEvents.
+    static let maxBatchesPerPoll = 25
+
     private func poll() -> StateUpdate? {
         lock.withLock {
-            guard let messages = try? provider.incoming(after: lastRow), let newest = messages.last else { return nil }
-            lastRow = max(lastRow, messages.map(\.rowID).max() ?? lastRow)
+            var messages: [IncomingMessage] = []
+            for _ in 0..<Self.maxBatchesPerPoll {
+                guard let batch = try? provider.incoming(after: lastRow) else { break }
+                messages += batch.messages
+                let advanced = batch.scannedThrough > lastRow
+                lastRow = max(lastRow, batch.scannedThrough, batch.messages.map(\.rowID).max() ?? lastRow)
+                if batch.isComplete || !advanced { break }
+            }
+            guard let newest = messages.last else { return nil }
             count += messages.count
             last = Self.encode(newest)
             return StateUpdate(set: [Self.countKey: .int(count), Self.lastKey: .string(Self.encode(newest))])

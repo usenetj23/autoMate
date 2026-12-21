@@ -60,6 +60,14 @@ public final class FileRulesModel {
 
     public func keepEditing() { pendingRoute = nil }
 
+    /// Zamknięcie okna porzuca formularz (użytkownik już potwierdził) i wraca do stanu z dysku: otwarty edytor blokował
+    /// `refreshFromDisk`, więc zmiany z zewnątrz (Skróty, synchronizacja) nie docierały do menu paska.
+    public func close() {
+        pendingRoute = nil
+        go(to: .none)
+        Task { await refreshFromDisk() }
+    }
+
     private func go(to new: FileRulesRoute) {
         route = new
         if case .rule(let folderID, let ruleID) = new, let folder = folder(folderID) {
@@ -149,7 +157,7 @@ public final class FileRulesModel {
             guard let index = folder.rules.firstIndex(where: { $0.id == id }) else { return }
             var copy = folder.rules[index]
             copy.id = UUID()
-            copy.name = Self.uniqueName(copy.name + " (kopia)", among: folder.rules)
+            copy.name = Self.uniqueName(copy.name + L(" (kopia)"), among: folder.rules)
             copy.enabled = false
             folder.rules.insert(copy, at: index + 1)
         }

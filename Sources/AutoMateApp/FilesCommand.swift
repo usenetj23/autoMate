@@ -202,13 +202,14 @@ public enum FilesCommand {
                     rule.enabled && !rule.conditions.leaves.contains { $0.op == .inLast || $0.op == .isToday }
                 }
                 let root = ((folder.path as NSString).expandingTildeInPath as NSString).standardizingPath
-                let names = (try? FileManager.default.contentsOfDirectory(atPath: root)) ?? []
+                // ten sam zasięg co skan silnika: podfoldery do `recursionDepth` (inaczej pliki w nich zostałyby przetworzone)
+                let items = SystemFileFilter.items(in: root, depthLimit: folder.recursionDepth)
                 var marked = 0
-                for name in names where SystemFileFilter.classify(name: name) == .process {
-                    guard let identity = FileIdentity.of(path: root + "/" + name) else { continue }
+                for path in items {
+                    guard let identity = FileIdentity.of(path: path) else { continue }
                     for rule in rules { try history.setMatched(rule: rule.id, identity: identity, at: now); marked += 1 }
                 }
-                lines.append("\(folder.path): \(names.count) elementów, reguł oznaczanych \(rules.count), zapisano \(marked) znaczników")
+                lines.append("\(folder.path): \(items.count) elementów, reguł oznaczanych \(rules.count), zapisano \(marked) znaczników")
             }
         } catch {
             return FilesCommandOutput(lines: lines + ["nie zapisano: \(error)"], exitCode: 70)
@@ -274,13 +275,9 @@ public enum FilesCommand {
         guard FileManager.default.fileExists(atPath: url.path) else { return (try FileHistoryStore(path: ":memory:"), {}) }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("automate-plan-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        for suffix in ["", "-wal", "-shm"] {
-            let source = URL(fileURLWithPath: url.path + suffix)
-            if FileManager.default.fileExists(atPath: source.path) {
-                try FileManager.default.copyItem(at: source, to: directory.appendingPathComponent(url.lastPathComponent + suffix))
-            }
-        }
+        // Spójna migawka przez SQLite (`VACUUM INTO`): kopiowanie bazy i WAL osobno w trakcie zapisu demona dawało rozjechaną kopię.
         let copy = directory.appendingPathComponent(url.lastPathComponent)
+        try FileHistoryStore(path: url.path).writeSnapshot(to: copy.path)
         return (try FileHistoryStore(path: copy.path), { try? FileManager.default.removeItem(at: directory) })
     }
 }

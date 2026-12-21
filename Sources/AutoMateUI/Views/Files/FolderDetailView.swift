@@ -31,12 +31,16 @@ struct FolderDetailView: View {
                     Text("Bez grupy").tag("")
                     ForEach(model.groupNames, id: \.self) { Text($0).tag($0) }
                 }
+                .infoTip(L("Grupa porządkuje foldery na liście z boku; nie zmienia działania reguł. Nową grupę utworzysz w menu folderu na liście („Nowa grupa…”)."))
                 Toggle("Obserwuj ten folder", isOn: Binding(get: { folder.enabled }, set: { value in Task { await model.setFolderEnabled(folder.id, value) } }))
+                    .infoTip(L("Wyłączony folder zostaje na liście razem z regułami, ale autoMate nie reaguje na zmiany w nim."))
                 Toggle("Tryb podglądu (nic nie zmieniaj, tylko zapisuj, co by się stało)", isOn: Binding(
                     get: { folder.previewOnly }, set: { value in Task { await model.requestPreviewOnly(folder.id, value) } }))
+                    .infoTip(L("Bezpieczny start: reguły tylko zapisują w historii, co zrobiłyby z plikiem. Nowy folder zaczyna w tym trybie; wyłączenie wymaga potwierdzenia."))
                 Stepper(value: Binding(get: { folder.recursionDepth }, set: { value in Task { await model.setRecursionDepth(folder.id, value) } }), in: 0...8) {
                     Text(folder.recursionDepth == 0 ? "Tylko pliki bezpośrednio w folderze" : "Także podfoldery do \(folder.recursionDepth) poziomów")
                 }
+                .infoTip(L("Jak głęboko w podfoldery sięgają reguły: 0 to tylko pliki leżące bezpośrednio w folderze, najwyżej 8 poziomów. Ustaw strzałkami."))
             }
             Section {
                 ForEach(Array(folder.rules.enumerated()), id: \.element.id) { index, rule in
@@ -54,8 +58,10 @@ struct FolderDetailView: View {
                         .buttonStyle(.plain)
                         Button { Task { await model.moveRule(rule.id, by: -1, in: folder.id) } } label: { Image(systemName: "arrow.up") }
                             .buttonStyle(.borderless).disabled(index == 0).help("Wyżej: reguły wykonują się od góry")
+                            .accessibilityLabel("Przesuń regułę w górę")
                         Button { Task { await model.moveRule(rule.id, by: 1, in: folder.id) } } label: { Image(systemName: "arrow.down") }
                             .buttonStyle(.borderless).disabled(index == folder.rules.count - 1).help("Niżej")
+                            .accessibilityLabel("Przesuń regułę w dół")
                     }
                     // przeciąganie myszą (w Form `onMove` nie działa): identyfikator reguły jako tekst, upuszczenie na wierszu zajmuje jego miejsce
                     .draggable(rule.id.uuidString)
@@ -87,6 +93,7 @@ struct FolderDetailView: View {
                             ForEach(RuleCheckOutcome.allCases, id: \.self) { Text(FolderChecksView.label($0)).tag(RuleCheckOutcome?.some($0)) }
                         }
                         .fixedSize()
+                        .infoTip(L("Pokazuje tylko sprawdzenia z wybranym wynikiem, np. „nieznane”, gdy reguła nie zadziałała, bo warunku nie dało się ocenić."))
                         Spacer(minLength: 8)
                         Button("Odśwież") { Task { await checks.refresh() } }.controlSize(.small)
                         Button("Wyczyść", role: .destructive) { Task { await checks.clear() } }.controlSize(.small)
@@ -112,7 +119,7 @@ struct FolderDetailView: View {
                 }
             }
             Section {
-                Button("Usuń folder z listy", role: .destructive) { Task { await model.removeFolder(folder.id) } }
+                Button("Usuń folder z listy…", role: .destructive) { FilesActions.removeFolder(folder, model) }
             } footer: {
                 Text("Pliki w folderze nie są ruszane, tylko przestaje on być obserwowany.").font(.caption).foregroundStyle(.secondary)
             }

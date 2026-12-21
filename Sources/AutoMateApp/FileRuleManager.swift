@@ -1,3 +1,4 @@
+import AutoMateCore
 import AutoMateFiles
 import Foundation
 
@@ -9,6 +10,23 @@ public struct LoadedFileRules: Equatable, Sendable {
     public init(set: FileRuleSet, error: String? = nil) {
         self.set = set
         self.error = error
+    }
+}
+
+/// Wynik przetworzenia wskazanych plików (akcja Skrótów).
+public struct FileProcessOutcome: Sendable {
+    public var results: [RuleRunResult]
+    public var executed: Bool
+    /// Ile wskazanych plików leży poza zasięgiem folderu (pominięte).
+    public var outside: Int
+    /// Powód, dla którego nic nie przetworzono (folder wyłączony, pauza); `nil`, gdy przetwarzanie się odbyło.
+    public var refusal: String?
+
+    public init(results: [RuleRunResult], executed: Bool, outside: Int, refusal: String?) {
+        self.results = results
+        self.executed = executed
+        self.outside = outside
+        self.refusal = refusal
     }
 }
 
@@ -81,8 +99,14 @@ public final class FileRuleManager: @unchecked Sendable {
 
     /// Test jednej reguły na plikach folderu: podgląd, który ocenia tylko tę regułę (bez „pierwsza pasująca wygrywa” z regułami wyżej).
     public func planRule(folderID: UUID, ruleID: UUID) async -> [RuleRunResult] {
-        guard var folder = currentFolders.first(where: { $0.id == folderID }), var rule = folder.rules.first(where: { $0.id == ruleID }),
-              !rule.isBlocked else { return [] }
+        guard let rule = currentFolders.first(where: { $0.id == folderID })?.rules.first(where: { $0.id == ruleID }) else { return [] }
+        return await planRule(folderID: folderID, rule: rule)
+    }
+
+    /// Test reguły w podanej postaci, także niezapisanej (szkic z formularza, nowa reguła): ocenia to, co użytkownik widzi.
+    public func planRule(folderID: UUID, rule draft: FileRule) async -> [RuleRunResult] {
+        var rule = draft
+        guard var folder = currentFolders.first(where: { $0.id == folderID }), !rule.isBlocked else { return [] }
         rule.enabled = true
         rule.continueMatching = false
         folder.rules = [rule]
@@ -124,26 +148,25 @@ public final class FileRuleManager: @unchecked Sendable {
     }
 
     /// Przetwarza wskazane pliki regułami folderu (jawne wywołanie, np. ze Skrótów): wymusza ponowne dopasowanie jak „Uruchom teraz”.
-    /// Folder w trybie podglądu jest tylko podglądany. Pliki spoza folderu (głębiej niż jego głębokość) są pomijane i nie wracają w wyniku.
-    public func process(paths: [String], folderID: UUID, preview: Bool) -> (results: [RuleRunResult], executed: Bool) {
-        guard let folder = currentFolders.first(where: { $0.id == folderID }) else { return ([], false) }
+    /// Folder w trybie podglądu jest tylko podglądany. Wyłączony folder, pliki spoza zasięgu folderu i niegotowe pliki są pomijane;
+    /// przy pauzie (reguł plikowych albo całej aplikacji) Skrót może tylko podglądać.
+    public func process(paths: [String], folderID: UUID, preview: Bool) async -> FileProcessOutcome {
+        guard let folder = currentFolders.first(where: { $0.id == folderID }), folder.enabled else {
+            return FileProcessOutcome(results: [], executed: false, outside: paths.count, refusal: L("Folder jest wyłączony albo nie istnieje."))
+        }
+        let inside = paths.filter { UndoCoordinator.covers(folder, path: $0) }
         let dryRun = preview || folder.previewOnly
-        let processor = FileRuleProcessor(operations: operations, history: history)
-        var reserved = Set<String>()
-        let batch = UUID()
-        let results = paths.map { processor.process(path: $0, in: folder, dryRun: dryRun, reserved: &reserved, batchID: batch, force: true) }
-        return (results, !dryRun)
+        if !dryRun, userPaused || appPaused {
+            return FileProcessOutcome(results: [], executed: false, outside: paths.count - inside.count,
+                                      refusal: L("Reguły plikowe są wstrzymane: pliki nie zostały przetworzone."))
+        }
+        let results = await host.process(paths: inside, in: folder, dryRun: dryRun)
+        return FileProcessOutcome(results: results, executed: !dryRun, outside: paths.count - inside.count, refusal: nil)
     }
 
     /// Folder obejmujący plik (najgłębiej dopasowany) albo `nil`.
     public func folderCovering(path: String) -> WatchedFolder? {
-        let parent = ((path as NSString).deletingLastPathComponent as NSString).standardizingPath
-        return currentFolders.filter { $0.enabled }.filter { folder in
-            let root = ((folder.path as NSString).expandingTildeInPath as NSString).standardizingPath
-            if parent == root { return true }
-            guard parent.hasPrefix(root + "/") else { return false }                // „/x/in” nie obejmuje „/x/inne”
-            return parent.dropFirst(root.count + 1).split(separator: "/").count <= folder.recursionDepth
-        }.max { $0.path.count < $1.path.count }
+        currentFolders.filter { $0.enabled && UndoCoordinator.covers($0, path: path) }.max { $0.path.count < $1.path.count }
     }
 
     public var folderList: [WatchedFolder] { currentFolders }

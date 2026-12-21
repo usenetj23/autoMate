@@ -24,7 +24,7 @@ public final class SystemWiFiProvider: NSObject, SystemStateProviding, CWEventDe
         case .denied: throw SourceError.denied(.location)
         case .undetermined:
             LocationService.shared.ensureStarted()
-            LocationService.shared.onceOnAuthorizationChange { [weak self] in self?.lock.withLock({ self?.retry })?() }
+            LocationService.shared.onceOnAuthorizationChange(key: "wifi") { [weak self] in self?.lock.withLock({ self?.retry })?() }
             throw SourceError.unavailable(L("oczekiwanie na zgodę na lokalizację"))
         }
         lock.withLock { self.onChange = onChange }

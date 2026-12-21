@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AutoMateFiles
 
-/// Z1.13: reguły z Twoich eksportów Hazela (`HazelSamples`) na „folderze Downloads” z plikami o różnym wieku, tagach i rodzajach.
+/// Z1.13: typowe reguły w stylu Hazela (`HazelSamples`) na „folderze Downloads” z plikami o różnym wieku, tagach i rodzajach.
 /// Atrybuty są sfałszowane (wiek, tagi), pliki fizycznie istnieją; podgląd niczego nie zmienia. Oczekiwane decyzje wynikają z opisu
 /// zachowania Hazela, a nie z naszego kodu.
 @Suite struct HazelParityTests {
@@ -42,24 +42,24 @@ import Testing
         return out
     }
 
-    /// Kolejność jak w zestawie Downloads użytkownika: znaczniki i „nowe” przekazują dalej, sortowanie i Kosz kończą.
+    /// Kolejność jak w typowym zestawie Downloads: znaczniki i „nowe” przekazują dalej, sortowanie i Kosz kończą.
     private var downloadsRules: [FileRule] {
         [HazelSamples.installTag, HazelSamples.newlyAdded, HazelSamples.screenshots, HazelSamples.moveToTrash]
     }
 
     @Test func aFreshScreenshotIsMarkedNewAndSortedButNeverTrashed() throws {
         let d = try decisions(for: [Case(name: "Screenshot 2026-11-01.png", added: daysAgo(0.1), types: ["public.png", "public.image"])], rules: downloadsRules)
-        #expect(d["Screenshot 2026-11-01.png"] == ["Newly Added Items: setColorLabel", "Move Screenshots: move"])
+        #expect(d["Screenshot 2026-11-01.png"] == ["Nowe pliki: setColorLabel", "Zrzuty ekranu: move"])
     }
 
     @Test func anOldInstallerIsTaggedMarkedNewOnceAndThenTrashed() throws {
         let d = try decisions(for: [Case(name: "setup.dmg", added: daysAgo(10), types: ["public.disk-image"])], rules: downloadsRules)
-        #expect(d["setup.dmg"] == ["Install Tag: addTags", "Newly Added Items: setColorLabel", "Move To Trash: trash"])
+        #expect(d["setup.dmg"] == ["Znacznik instalatora: addTags", "Nowe pliki: setColorLabel", "Stare do Kosza: trash"])
     }
 
     @Test func noDELETETagProtectsAnOldFileFromTheTrashRule() throws {
         let d = try decisions(for: [Case(name: "umowa.pdf", added: daysAgo(30), tags: ["noDELETE"], types: ["com.adobe.pdf"])], rules: downloadsRules)
-        #expect(d["umowa.pdf"] == ["Newly Added Items: setColorLabel"])
+        #expect(d["umowa.pdf"] == ["Nowe pliki: setColorLabel"])
     }
 
     @Test func foldersAreNeverMarkedNorTrashed() throws {
@@ -81,6 +81,6 @@ import Testing
     @Test func theSevenDayBoundaryIsInclusiveLikeHazel() throws {
         let boundary = try decisions(for: [Case(name: "dokladnie-7.txt", added: daysAgo(7)), Case(name: "osiem.txt", added: daysAgo(8))], rules: [HazelSamples.moveToTrash])
         #expect(boundary["dokladnie-7.txt"] == [])                        // dokładnie 7 dni temu jest jeszcze „w ciągu ostatnich 7 dni”
-        #expect(boundary["osiem.txt"] == ["Move To Trash: trash"])
+        #expect(boundary["osiem.txt"] == ["Stare do Kosza: trash"])
     }
 }

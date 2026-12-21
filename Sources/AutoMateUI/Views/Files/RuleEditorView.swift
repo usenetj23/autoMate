@@ -10,6 +10,18 @@ struct RuleEditorScreen: View {
     let folderID: UUID
 
     var body: some View {
+        VStack(spacing: 0) {
+            form
+            EditorFooter(
+                problem: editor.errors.first ?? editor.warnings.first, problemIsError: !editor.errors.isEmpty,
+                onDelete: editor.isNew ? nil : { delete() },
+                // „Anuluj” wraca do folderu; przy zmianach okno pyta o ich porzucenie (`pendingRoute`)
+                canCancel: true, onCancel: { model.select(.folder(folderID)) },
+                canSave: editor.canSave, onSave: save)
+        }
+    }
+
+    private var form: some View {
         Form {
             header
             if editor.isReadOnly { notice(L("Ta reguła jest zablokowana: zawiera część, której ta wersja programu nie zna. Można ją tylko oglądać, włączyć albo usunąć z listy."), tint: .orange) }
@@ -31,6 +43,7 @@ struct RuleEditorScreen: View {
             }
             Section {
                 Toggle("Po wykonaniu przekaż plik do następnej reguły", isOn: Binding(get: { editor.draft.continueMatching }, set: editor.setContinueMatching))
+                    .infoTip(L("Włącz, gdy plik ma obsłużyć kilka reguł po kolei, np. ta nadaje tag, a następna go przenosi. Gdy akcja przeniesie plik do Kosza albo się nie uda, plik dalej nie idzie."))
                     .disabled(editor.isReadOnly)
             } footer: {
                 Text("Bez tego pierwsza pasująca reguła kończy obsługę pliku. Kolejna reguła zobaczy plik pod nową nazwą i w nowym miejscu.")
@@ -42,14 +55,6 @@ struct RuleEditorScreen: View {
                     ForEach(editor.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout) }
                 }
             }
-            Section {
-                HStack {
-                    Button("Zapisz") { save() }.buttonStyle(.themedPrimary).disabled(!editor.canSave)
-                    Button("Anuluj") { model.select(.folder(folderID)) }
-                    Spacer()
-                    if !editor.isNew { Button("Usuń regułę", role: .destructive) { delete() } }
-                }
-            }
         }
         .formStyle(.grouped)
     }
@@ -57,8 +62,10 @@ struct RuleEditorScreen: View {
     private var header: some View {
         Section("Reguła") {
             TextField("Nazwa", text: Binding(get: { editor.draft.name }, set: editor.setName))
+                .infoTip(L("Nazwa reguły widoczna na liście reguł i w historii. Nie może być pusta."))
                 .disabled(editor.isReadOnly)
             Toggle("Reguła jest włączona", isOn: Binding(get: { editor.draft.enabled }, set: editor.setEnabled))
+                .infoTip(L("Wyłączona reguła zostaje na liście, ale nie sprawdza plików. Wyłącz ją, żeby wstrzymać regułę bez usuwania."))
                 .disabled(editor.isReadOnly)
             if let note = editor.displayNote { Text(note).font(.caption).foregroundStyle(.secondary) }
         }
@@ -83,10 +90,7 @@ struct RuleEditorScreen: View {
 
     private func save() { Task { await model.saveEditor() } }
 
-    private func delete() {
-        let id = editor.draft.id
-        Task { await model.deleteRule(id, in: folderID) }
-    }
+    private func delete() { FilesActions.deleteRule(editor.draft, in: folderID, model) }
 }
 
 // MARK: - Warunki
@@ -104,6 +108,7 @@ struct ConditionNodeView: View {
                         ForEach(GroupMode.allCases, id: \.self) { Text(FileRuleTitles.group($0)).tag($0) }
                     }
                     .pickerStyle(.menu)
+                    .infoTip(L("Jak łączyć warunki poniżej: „wszystkie” (każdy musi być spełniony), „którykolwiek” (wystarczy jeden) albo „żaden” (żaden nie może być spełniony). Przyciskiem „Grupa” zagnieździsz kolejne warunki z własnym sposobem łączenia."))
                     if !path.isEmpty { insertButton; removeButton }
                 }
                 ForEach(Array(children.indices), id: \.self) { index in
@@ -160,6 +165,7 @@ private struct LeafConditionView: View {
             }
             .labelsHidden()
             .frame(width: 230, alignment: .leading)
+            .infoTip(Self.tip(condition.attribute))
             if condition.attribute == .other { SpotlightKeyButton(editor: editor, path: path, key: condition.key ?? "") }
             if condition.attribute == .gpsPlace, !SystemPlaceNamer.isEnabled {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
@@ -173,6 +179,7 @@ private struct LeafConditionView: View {
             Toggle("nie", isOn: Binding(get: { condition.negated }, set: { editor.setNegated(at: path, $0) }))
                 .toggleStyle(.checkbox)
                 .help("Odwróć warunek")
+                .infoTip(L("Odwraca warunek: pasuje, gdy warunek nie jest spełniony, np. „nie” + „zawiera” = „nie zawiera”. Warunek, którego nie da się sprawdzić (np. brak daty, nieodczytana treść), nie pasuje także po odwróceniu."))
             Picker("Operator", selection: Binding(get: { condition.op }, set: { editor.setOperator(at: path, $0) })) {
                 ForEach(editor.operators(at: path), id: \.op) { Text(FileRuleTitles.op($0.op)).tag($0.op) }
             }
@@ -182,12 +189,46 @@ private struct LeafConditionView: View {
             Button { editor.insertCondition(after: path) } label: { Image(systemName: "plus.circle") }
                 .buttonStyle(.borderless)
                 .help("Dodaj warunek pod tym wierszem")
-                .accessibilityLabel("Dodaj warunek pod tym")
+                .accessibilityLabel("Dodaj warunek pod tym wierszem")
             Button { editor.removeNode(at: path) } label: { Image(systemName: "minus.circle") }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Usuń warunek")
         }
         .disabled(editor.isReadOnly)
+    }
+
+    /// Opis atrybutu warunku: co sprawdza i jak ustawić wartość obok.
+    static func tip(_ attribute: FileAttribute) -> String {
+        switch attribute {
+        case .name: L("Sprawdza nazwę pliku bez rozszerzenia; wielkość liter nie ma znaczenia. Przy „jest równe” pasuje też pełna nazwa z rozszerzeniem.")
+        case .fileName: L("Sprawdza pełną nazwę pliku z rozszerzeniem, np. raport.pdf. Wielkość liter nie ma znaczenia, także w wyrażeniu regularnym.")
+        case .fileExtension: L("Sprawdza rozszerzenie pliku. Wpisz je bez kropki, np. pdf (kropka na początku jest pomijana); wielkość liter nie ma znaczenia.")
+        case .kind: L("„jest typu” porównuje typ pliku (UTI), np. public.image dla każdego obrazu albo com.adobe.pdf. „jest równe” porównuje opis rodzaju z Findera, np. Dokument PDF.")
+        case .size: L("Porównuje rozmiar pliku. Wpisz liczbę całkowitą i wybierz jednostkę (1 KB = 1024 B).")
+        case .dateAdded: L("Data, kiedy plik trafił do folderu. Wybierz np. „w ciągu ostatnich” i podaj liczbę z jednostką; pliki starsze niż 30 dni złapiesz tym samym warunkiem z zaznaczonym „nie”.")
+        case .dateCreated: L("Data utworzenia pliku. Wybierz np. „w ciągu ostatnich” i podaj liczbę z jednostką albo „jest przed” lub „jest po” z datą i godziną.")
+        case .dateModified: L("Data ostatniej zmiany treści pliku. Wybierz np. „w ciągu ostatnich” i podaj liczbę z jednostką albo „jest przed” lub „jest po” z datą i godziną.")
+        case .dateLastOpened: L("Data, kiedy plik był ostatnio otwarty. Pliku, którego nikt nie otwierał, nie da się porównać: warunek wtedy nie pasuje.")
+        case .dateLastMatched: L("Kiedy ta reguła ostatnio zadziałała na tym pliku. „jest puste” pasuje, gdy jeszcze nigdy nie zadziałała.")
+        case .tags: L("„zawiera” pasuje, gdy plik ma tag Findera o dokładnie tej nazwie (bez względu na wielkość liter). „jest puste” pasuje do plików bez tagów.")
+        case .colorLabel: L("Pasuje, gdy plik ma wybrany kolor etykiety Findera. „Brak” oznacza plik bez etykiety.")
+        case .comment: L("Sprawdza komentarz z okna Informacje w Finderze. Wpisz tekst albo wybierz „jest puste”.")
+        case .contents: L("Sprawdza tekst wewnątrz pliku: pliki tekstowe, PDF (do 50 stron) i tekst rozpoznany na obrazach. Gdy treści nie da się odczytać, warunek nie pasuje.")
+        case .isLocked: L("Pasuje do plików zablokowanych w Finderze (Informacje → Zablokowany). Zaznacz „nie”, żeby wybrać pliki niezablokowane.")
+        case .sourceURL: L("Adres, z którego plik pobrano (zapisuje go np. przeglądarka). Wpisz fragment adresu, np. github.com, albo wybierz „jest puste”.")
+        case .anyFile: L("Pasuje do każdego pliku. Nie wymaga wartości.")
+        case .currentTime: L("Sprawdza godzinę w chwili sprawdzania pliku, a nie datę pliku. Ustaw godzinę i minutę; „jest po 9:00” pasuje od 9:01.")
+        case .subfolderDepth: L("Jak głęboko plik leży pod obserwowanym folderem: 0 to plik bezpośrednio w folderze, 1 w jego podfolderze itd. Wpisz liczbę całkowitą.")
+        case .subItemCount: L("Dla folderów: ile elementów leży bezpośrednio w środku (bez plików systemowych). Np. „jest równe 0” wybiera puste foldery.")
+        case .passesShell, .passesAppleScript, .passesJavaScript:
+            L("Warunek spełnia plik, dla którego Twój skrypt kończy się kodem 0. Kliknij „Skrypt…”, żeby go wpisać; ścieżka pliku jest argumentem 1.")
+        case .other: L("Dowolny atrybut z indeksu Spotlight, np. kMDItemDurationSeconds. Wybierz go przyciskiem obok, a potem porównaj tekst albo liczbę.")
+        case .dateTaken: L("Data zrobienia zdjęcia zapisana w pliku (EXIF). Wybierz np. „w ciągu ostatnich” z liczbą i jednostką albo „jest przed” lub „jest po” z datą.")
+        case .gpsLocation: L("Pasuje do zdjęć zrobionych w promieniu od punktu (GPS z EXIF). Wpisz szerokość i długość w stopniach (np. 52,2297 i 21,0122) i promień w km albo wskaż punkt na mapie; „jest puste” wybiera zdjęcia bez GPS.")
+        case .gpsPlace: L("Porównuje nazwę miasta, regionu i kraju, w którym zrobiono zdjęcie, np. Kraków. Wymaga włączonych nazw miejsc w Ustawieniach → Prywatność.")
+        case .contentField: L("Model AI na tym Macu szuka w treści pliku informacji, którą opiszesz, np. numer konta. Wpisz nazwę pola (litery, cyfry, „_”), a znalezioną wartość wstawisz w akcjach jako {field.nazwa}. Treść nie opuszcza Maca.")
+        case .customField: L("Sprawdza wartość pola znalezionego wcześniej warunkiem „Treść zawiera pole”. Wpisz tę samą nazwę pola i porównaj wartość z tekstem albo wybierz „jest puste”.")
+        }
     }
 }
 
@@ -363,7 +404,8 @@ private struct LocationValueEditor: View {
             TextField("dł.", text: $lonText).textFieldStyle(.roundedBorder).frame(width: 82).labelsHidden()
             IntField(value: max(1, Int((radiusMeters / 1000).rounded()))) { onChange(latitude, longitude, Double(max($0, 1)) * 1000) }
             Text("km")
-            Button { showMap = true } label: { Image(systemName: "map") }.help("Wskaż punkt na mapie")
+            Button { showMap = true } label: { Image(systemName: "map") }
+                .help("Wskaż punkt na mapie").accessibilityLabel("Wskaż punkt na mapie")
         }
         .onAppear { latText = Self.format(latitude); lonText = Self.format(longitude) }
         .onChange(of: latText) { _, new in if let v = Self.parse(new), v != latitude { onChange(v, longitude, radiusMeters) } }

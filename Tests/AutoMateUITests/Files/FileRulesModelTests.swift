@@ -226,10 +226,10 @@ private func rule(_ name: String, enabled: Bool = true) -> FileRule {
     @Test func foldersCanBeGroupedAndGroupNamesKeepTheirFirstUseOrder() async {
         let f1 = WatchedFolder(path: "/tmp/a"), f2 = WatchedFolder(path: "/tmp/b"), f3 = WatchedFolder(path: "/tmp/c")
         let (model, service) = model([f1, f2, f3])
-        await model.setFolderGroup(f2.id, " Zwift ")
+        await model.setFolderGroup(f2.id, " Rower ")
         await model.setFolderGroup(f3.id, "Kalendarz")
-        await model.setFolderGroup(f1.id, "Zwift")
-        #expect(model.groupNames == ["Zwift", "Kalendarz"] && service.saved.folders[1].group == "Zwift")
+        await model.setFolderGroup(f1.id, "Rower")
+        #expect(model.groupNames == ["Rower", "Kalendarz"] && service.saved.folders[1].group == "Rower")
         await model.setFolderGroup(f3.id, "   ")
         #expect(service.saved.folders[2].group == nil)
     }
@@ -237,17 +237,17 @@ private func rule(_ name: String, enabled: Bool = true) -> FileRule {
     @Test func emptyGroupsCanBeCreatedRenamedReorderedAndDeleted() async {
         let f1 = WatchedFolder(path: "/tmp/a"), f2 = WatchedFolder(path: "/tmp/b")
         let (model, service) = model([f1, f2])
-        let first = await model.addGroup("Zwift"), second = await model.addGroup("Kalendarz")
-        let duplicate = await model.addGroup("zwift"), blank = await model.addGroup("  ")
+        let first = await model.addGroup("Rower"), second = await model.addGroup("Kalendarz")
+        let duplicate = await model.addGroup("rower"), blank = await model.addGroup("  ")
         #expect(first && second && !duplicate && !blank)                                                  // duplikat (wielkość liter) i pusta nazwa odrzucone
-        #expect(model.groupNames == ["Zwift", "Kalendarz"] && service.saved.groups == ["Zwift", "Kalendarz"])
-        await model.setFolderGroup(f1.id, "zwift")                                                        // pisownia istniejącej grupy wygrywa
-        #expect(service.saved.folders[0].group == "Zwift")
+        #expect(model.groupNames == ["Rower", "Kalendarz"] && service.saved.groups == ["Rower", "Kalendarz"])
+        await model.setFolderGroup(f1.id, "rower")                                                        // pisownia istniejącej grupy wygrywa
+        #expect(service.saved.folders[0].group == "Rower")
         await model.moveGroup("Kalendarz", by: -1)
-        #expect(model.groupNames == ["Kalendarz", "Zwift"])
-        await model.renameGroup("Zwift", to: "Zwift PL")
-        #expect(service.saved.folders[0].group == "Zwift PL" && model.groupNames == ["Kalendarz", "Zwift PL"])
-        await model.deleteGroup("Zwift PL")
+        #expect(model.groupNames == ["Kalendarz", "Rower"])
+        await model.renameGroup("Rower", to: "Rower PL")
+        #expect(service.saved.folders[0].group == "Rower PL" && model.groupNames == ["Kalendarz", "Rower PL"])
+        await model.deleteGroup("Rower PL")
         #expect(service.saved.folders[0].group == nil && model.groupNames == ["Kalendarz"])
     }
 
@@ -443,10 +443,10 @@ private func rule(_ name: String, enabled: Bool = true) -> FileRule {
 
 @MainActor @Suite struct FolderDisplayNameTests {
     @Test func listsShowTheLastPathComponentAndDisambiguateOnlyOnClashes() {
-        let a = WatchedFolder(path: "/Users/x/Library/CloudStorage/OneDrive/Calendar"), b = WatchedFolder(path: "/Users/x/Downloads/DMGs")
-        let c = WatchedFolder(path: "/Users/x/Zwift/Activities"), d = WatchedFolder(path: "/Users/y/Documents/Activities")
+        let a = WatchedFolder(path: "/Users/x/Library/CloudStorage/Chmura/Kalendarz"), b = WatchedFolder(path: "/Users/x/Downloads/DMGs")
+        let c = WatchedFolder(path: "/Users/x/Rower/Activities"), d = WatchedFolder(path: "/Users/y/Documents/Activities")
         let model = FileRulesModel(service: FakeFileRules(FileRuleSet(folders: [a, b, c, d])))
-        #expect(model.displayName(of: a) == "Calendar" && model.displayName(of: b) == "DMGs")
-        #expect(model.displayName(of: c) == "Activities (Zwift)" && model.displayName(of: d) == "Activities (Documents)")
+        #expect(model.displayName(of: a) == "Kalendarz" && model.displayName(of: b) == "DMGs")
+        #expect(model.displayName(of: c) == "Activities (Rower)" && model.displayName(of: d) == "Activities (Documents)")
     }
 }

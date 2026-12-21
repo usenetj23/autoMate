@@ -372,3 +372,14 @@ private struct Rig {
         #expect(!rig.box.exists("in/paczka") && rig.box.exists("kosz/paczka") && rig.box.exists("in/paczka.zip"))
     }
 }
+
+@Suite struct UnarchiveUndoGuardTests {
+    @Test func aFileWrittenAfterExtractionBlocksTheUndo() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("unpack-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data("x".utf8).write(to: folder.appendingPathComponent("z-archiwum.txt"))
+        #expect(!UndoCoordinator.hasItemsChanged(in: folder.path, after: Date()))
+        #expect(UndoCoordinator.hasItemsChanged(in: folder.path, after: Date().addingTimeInterval(-3_600)))   // „rozpakowano” godzinę temu
+    }
+}

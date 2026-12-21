@@ -46,11 +46,15 @@ public final class FileActionExecutor: @unchecked Sendable {
     private let history: FileHistoryStore
     private let now: @Sendable () -> Date
     private let photos: any PhotoImporting
+    /// Katalog domowy, w którym leży Kosz (`~/.Trash`); testy podają piaskownicę.
+    private let trashHome: String
 
     public init(
         operations: any FileOperating = LiveFileOperations(), runner: any FileProcessRunning = SystemFileProcessRunner(),
-        history: FileHistoryStore, photos: any PhotoImporting = SystemPhotoImporter(), now: @escaping @Sendable () -> Date = { Date() }
+        history: FileHistoryStore, photos: any PhotoImporting = SystemPhotoImporter(), now: @escaping @Sendable () -> Date = { Date() },
+        trashHome: String = NSHomeDirectory()
     ) {
+        self.trashHome = trashHome
         self.operations = operations
         self.photos = photos
         self.runner = runner
@@ -128,31 +132,32 @@ public final class FileActionExecutor: @unchecked Sendable {
         do {
             // Plik odrzucony (kolizja z polityką „wyrzuć” albo duplikat): idzie do Kosza zamiast na miejsce docelowe; da się go stamtąd odzyskać.
             if planned.discardsSource {
+                let identity = operations.identity(of: planned.source)
                 let trashed = try operations.trash(planned.source)
-                _ = try? history.forgetPath(planned.source)
+                _ = try? history.forgetRemovedFile(planned.source, identity: identity)
                 return success(planned, context, result: trashed.isEmpty ? nil : trashed, undoable: !trashed.isEmpty, message: planned.note)
             }
             switch planned.action {
             case .move, .rename, .sortIntoSubfolder:
                 guard let destination = planned.destination else { throw ExecutionError(L("Brak celu przeniesienia.")) }
                 try operations.createDirectory((destination as NSString).deletingLastPathComponent)
-                try replaceIfPlanned(planned)
-                try operations.move(planned.source, to: destination)
-                relocateMemory(from: planned.source, to: destination, context)
+                let identityBefore = operations.identity(of: planned.source)
+                try replacing(planned) { try operations.move(planned.source, to: destination) }
+                relocateMemory(from: planned.source, to: destination, identityBefore: identityBefore, context)
                 // po zastąpieniu cofnięcie nie przywróci starego pliku z Kosza, więc ruchu nie oznaczamy jako cofalnego
                 return success(planned, context, result: destination, undoable: planned.replaces == nil, message: planned.note)
 
             case .copy:
                 guard let destination = planned.destination else { throw ExecutionError(L("Brak celu kopii.")) }
                 try operations.createDirectory((destination as NSString).deletingLastPathComponent)
-                try replaceIfPlanned(planned)
-                try operations.copy(planned.source, to: destination)
+                try replacing(planned) { try operations.copy(planned.source, to: destination) }
                 rememberOutput(destination, context)
                 return success(planned, context, result: destination, undoable: false)       // kopia to niezależny plik
 
             case .trash:
+                let identity = operations.identity(of: planned.source)
                 let trashed = try operations.trash(planned.source)
-                _ = try? history.forgetPath(planned.source)
+                _ = try? history.forgetRemovedFile(planned.source, identity: identity)
                 return success(planned, context, result: trashed.isEmpty ? nil : trashed, undoable: !trashed.isEmpty)
 
             case .deleteFromTrash:
@@ -160,11 +165,12 @@ public final class FileActionExecutor: @unchecked Sendable {
                 // ułożone w Koszu nie wyprowadziło kasowania poza niego.
                 let parent = ((planned.source as NSString).deletingLastPathComponent as NSString).resolvingSymlinksInPath
                 let real = parent + "/" + (planned.source as NSString).lastPathComponent
-                guard TrashLocation.contains(planned.source), TrashLocation.contains(real) else {
+                guard TrashLocation.contains(planned.source, home: trashHome), TrashLocation.contains(real, home: trashHome) else {
                     throw ExecutionError(L("Odmowa: element nie leży w Koszu, więc nie zostanie usunięty na stałe."))
                 }
+                let identity = operations.identity(of: planned.source)
                 try operations.deletePermanently(planned.source)
-                _ = try? history.forgetPath(planned.source)
+                _ = try? history.forgetRemovedFile(planned.source, identity: identity)
                 return success(planned, context, result: nil, undoable: false, message: L("usunięto trwale"))
 
             case .setColorLabel(let label):
@@ -253,6 +259,7 @@ public final class FileActionExecutor: @unchecked Sendable {
                            message: locked ? L("zablokowany") : L("odblokowany"))
         case .archive:
             guard let destination = planned.destination else { throw ExecutionError(L("Brak celu archiwum.")) }
+            try requireFree(destination)
             let result = try runner.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", "--keepParent", path, destination], timeout: 600)
             guard result.status == 0 else { try? FileManager.default.removeItem(atPath: destination); throw ExecutionError(L("Nie udało się spakować: \(result.output)")) }
             rememberOutput(destination, context)
@@ -263,6 +270,7 @@ public final class FileActionExecutor: @unchecked Sendable {
             return success(planned, context, result: nil, undoable: false)
         case .makeAlias:
             guard let destination = planned.destination else { throw ExecutionError(L("Brak celu aliasu.")) }
+            try requireFree(destination)
             try operations.createDirectory((destination as NSString).deletingLastPathComponent)
             let data = try url.bookmarkData(options: .suitableForBookmarkFile)
             try URL.writeBookmarkData(data, to: URL(fileURLWithPath: destination))
@@ -277,6 +285,7 @@ public final class FileActionExecutor: @unchecked Sendable {
         case .runAutomator(let workflow):
             let expanded = (workflow as NSString).expandingTildeInPath
             guard operations.exists(expanded) else { throw ExecutionError(L("Nie ma workflow: \(expanded)")) }
+            if let problem = ExternalCodeSafety.problem(atPath: expanded) { throw ExecutionError(L("Workflow nie uruchomiony: \(problem)")) }
             let result = try runner.run("/usr/bin/automator", ["-i", path, expanded], timeout: Self.processTimeout)
             guard result.status == 0 else { throw ExecutionError(L("Workflow zakończył się błędem (kod \(result.status)): \(result.output)")) }
             return success(planned, context, result: nil, undoable: false)
@@ -308,11 +317,15 @@ public final class FileActionExecutor: @unchecked Sendable {
             return success(planned, context, result: nil, undoable: false, message: destination)
         case .upload(let url):
             if let problem = SystemAction.uploadProblem(url) { throw ExecutionError(problem) }
+            // Zwykłe ftp wysyła login i hasło z ~/.netrc oraz plik otwartym tekstem: odmawiamy, zostają ftps, sftp i https.
+            if URLComponents(string: url)?.scheme?.lowercased() == "ftp" {
+                throw ExecutionError(L("Zwykłe ftp wysyła hasło bez szyfrowania: użyj adresu ftps:// albo sftp://."))
+            }
             var isDirectory: ObjCBool = false
             FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory)
             guard !isDirectory.boolValue else { throw ExecutionError(L("Wysyłać można tylko pliki (spakuj folder akcją „Spakuj”).")) }
             let target = url.hasSuffix("/") ? url : url + "/"
-            let result = try runner.run("/usr/bin/curl", ["--fail", "--silent", "--show-error", "--netrc-optional", "--max-time", "600", "-T", path, "--", target], timeout: 620)
+            let result = try runner.run("/usr/bin/curl", ["--fail", "--silent", "--show-error", "--netrc-optional", "--proto", "=https,ftps,sftp", "--max-time", "600", "-T", path, "--", target], timeout: 620)
             guard result.status == 0 else { throw ExecutionError(L("Wysyłka nie powiodła się (kod \(result.status)): \(result.output)")) }
             return success(planned, context, result: nil, undoable: false, message: L("wysłano na \(url)"))
         case .runRulesOnContents:
@@ -332,16 +345,22 @@ public final class FileActionExecutor: @unchecked Sendable {
         defer { prepared.cleanup() }
         var arguments: [String] = []
         let executable: String
+        var direct = false
         switch script.language {
         case .shell:
-            executable = script.shell
+            if case .file = script.body, ExternalCodeSafety.runsItself(prepared.path) {
+                executable = prepared.path                                     // własny interpreter z `#!`
+                direct = true
+            } else {
+                executable = script.shell
+            }
         case .appleScript:
             executable = "/usr/bin/osascript"
         case .javaScript:
             executable = "/usr/bin/osascript"
             arguments += ["-l", "JavaScript"]
         }
-        arguments += [prepared.path, planned.source]
+        arguments += direct ? [planned.source] : [prepared.path, planned.source]
         let result = try runner.run(executable, arguments, environment: environment, timeout: Self.processTimeout)
         let what = script.language == .shell ? L("Skrypt powłoki") : script.language == .appleScript ? "AppleScript" : "JavaScript"
         return try scriptOutcome(result, what: what, planned, context)
@@ -353,6 +372,7 @@ public final class FileActionExecutor: @unchecked Sendable {
         case .file(let raw):
             let path = (raw as NSString).expandingTildeInPath
             guard operations.exists(path) else { throw ExecutionError(L("Nie ma pliku skryptu: \(path)")) }
+            if let problem = ExternalCodeSafety.problem(atPath: path) { throw ExecutionError(L("Skrypt nie uruchomiony: \(problem)")) }
             return (path, {})
         case .inline(let text):
             let directory = NSTemporaryDirectory() + "automate-scripts-\(UUID().uuidString)"
@@ -384,10 +404,16 @@ public final class FileActionExecutor: @unchecked Sendable {
     }
 
     /// Polityka `replace`: stary plik w celu idzie do Kosza tuż przed umieszczeniem nowego (nic nie jest nadpisywane w miejscu).
-    private func replaceIfPlanned(_ planned: PlannedAction) throws {
-        guard let existing = planned.replaces else { return }
-        guard operations.exists(existing) else { return }
-        _ = try operations.trash(existing)
+    /// Gdy umieszczenie się nie uda, stary plik wraca z Kosza na swoje miejsce: cel nie może zostać pusty.
+    private func replacing(_ planned: PlannedAction, place: () throws -> Void) throws {
+        guard let existing = planned.replaces, operations.exists(existing) else { return try place() }
+        let trashed = try operations.trash(existing)
+        do {
+            try place()
+        } catch {
+            if !trashed.isEmpty, !operations.exists(existing) { try? operations.move(trashed, to: existing) }
+            throw error
+        }
     }
 
     private func success(
@@ -398,6 +424,12 @@ public final class FileActionExecutor: @unchecked Sendable {
             planned, .applied, message: message, context, resultPath: result,
             identity: (result ?? identityPath).flatMap(operations.identity(of:)),
             undoable: undoable, payload: payload)
+    }
+
+    /// Plan mógł się zestarzeć: cel, który w chwili planowania był wolny, mógł zostać zajęty. Nic nie nadpisujemy (a nieudane
+    /// archiwum nie usunie wtedy cudzego pliku).
+    private func requireFree(_ destination: String) throws {
+        if operations.exists(destination) { throw ExecutionError(L("Cel już istnieje, nic nie nadpisano: \(destination)")) }
     }
 
     private func unarchive(_ planned: PlannedAction, _ context: Context) throws -> ActionOutcome {
@@ -420,9 +452,24 @@ public final class FileActionExecutor: @unchecked Sendable {
 
     /// Po przeniesieniu lub zmianie nazwy ścieżka docelowa jest wynikiem naszej akcji (`is_output`, bez odcisku) także wtedy, gdy plik miał
     /// wcześniej rekord: inaczej zdarzenie o nowej ścieżce uruchomiłoby reguły jeszcze raz (zapętlona zmiana nazwy, ping-pong folderów).
-    private func relocateMemory(from source: String, to destination: String, _ context: Context) {
+    /// Ten sam plik pod nową ścieżką (zmiana nazwy, przeniesienie w obrębie dysku) nie jest „wynikiem własnym”: przed pętlą chroni go
+    /// „reguła raz na plik” (tożsamość się nie zmieniła), a pozostałe reguły folderu, także terminy wiekowe, mają go dalej widzieć.
+    /// Nowy plik (przeniesienie między dyskami = kopia) zostaje oznaczony jak wynik kopii.
+    private func relocateMemory(from source: String, to destination: String, identityBefore: FileIdentity?, _ context: Context) {
         _ = try? history.movePath(from: source, to: destination)
-        rememberOutput(destination, context)
+        let identityAfter = operations.identity(of: destination)
+        // Na inny dysk plik trafia jako kopia z nowym numerem: dopasowania jadą z nim, inaczej reguły dwóch folderów na różnych
+        // dyskach odbijałyby ten sam plik w nieskończoność.
+        if let identityBefore, let identityAfter, identityBefore != identityAfter {
+            try? history.copyMatches(from: identityBefore, to: identityAfter)
+        }
+        if identityBefore != nil && identityBefore == identityAfter {
+            try? history.remember(PathRecord(
+                path: destination, folderID: context.folderID, fingerprint: nil, identity: operations.identity(of: destination),
+                isOutput: false, lastSeen: now()))
+        } else {
+            rememberOutput(destination, context)
+        }
     }
 
     private func rememberOutput(_ path: String, _ context: Context) {

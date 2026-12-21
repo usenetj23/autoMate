@@ -115,7 +115,7 @@ public struct MainWindow: View {
             } description: {
                 Text("Wyzwalacz uruchamia wybrany skrót, gdy coś się zmieni: połączy się VPN, zacznie spotkanie, podłączysz zasilacz.")
             } actions: {
-                Button("Dodaj wyzwalacz") { model.navigate(to: .add) }
+                Button("Nowy wyzwalacz") { model.navigate(to: .add) }
                     .buttonStyle(.themedPrimary)
             }
         } else {

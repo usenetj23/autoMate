@@ -239,8 +239,13 @@ public final class ConditionEvaluator: @unchecked Sendable {
         case .beginsWith: let w = Self.fold(wanted); return values.contains { Self.fold($0).hasPrefix(w) }
         case .endsWith: let w = Self.fold(wanted); return values.contains { Self.fold($0).hasSuffix(w) }
         case .matchesRegex:
-            guard let regex = Self.sharedRegex(wanted) else { return nil }
-            return values.contains { regex.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
+            // Nazwy z dysków APFS, SMB i archiwów bywają rozłożone (NFD: „ó” = „o” + znak łączący), a wzorzec wpisany z klawiatury
+            // jest złożony (NFC): bez sprowadzenia obu do NFC „ó” we wzorcu nie trafiało w taką nazwę.
+            guard let regex = Self.sharedRegex(wanted.precomposedStringWithCanonicalMapping) else { return nil }
+            return values.contains {
+                let text = $0.precomposedStringWithCanonicalMapping
+                return regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+            }
         default: return nil
         }
     }

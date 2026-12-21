@@ -116,8 +116,12 @@ public final class SyncModel {
             let outcome = await Task.detached(priority: .utility) { () -> (peers: [SyncSnapshot], error: String?, fingerprint: Int) in
                 var local = SyncFolderIO.localFiles(in: dir)
                 if var rules = local[.fileRules] {                                       // wyłączone foldery nie wychodzą do chmury
-                    rules.text = ConfigSync.withoutFolders(rules.text, ids: excluded)
-                    local[.fileRules] = rules
+                    if let text = ConfigSync.withoutFolders(rules.text, ids: excluded) {
+                        rules.text = text
+                        local[.fileRules] = rules
+                    } else {
+                        local[.fileRules] = nil
+                    }
                 }
                 let files = Dictionary(uniqueKeysWithValues: local.map { ($0.key.rawValue, $0.value) })
                 var hasher = Hasher()
@@ -144,6 +148,11 @@ public final class SyncModel {
             lastSync = Date()
             isSyncing = false
         }
+    }
+
+    /// Bieżąca lokalna treść pliku konfiguracji (do porównania w oknie potwierdzenia).
+    public func localText(_ file: SyncFileName) -> String? {
+        try? String(contentsOf: dataDirectory.appendingPathComponent(file.rawValue), encoding: .utf8)
     }
 
     /// Przejęcie pliku z innego Maca: waliduje, zapisuje z kopią `.bak`; demon przeładuje plik sam (obserwator katalogu).

@@ -232,22 +232,7 @@ public struct HazelTranslator: Sendable {
     }
 
     /// Cele, do których cudzy plik reguł nie powinien kopiować ani przenosić plików (trwały dostęp: LaunchAgents, `~/.ssh`, profile powłoki…).
-    static func isProtectedDestination(_ raw: String) -> Bool {
-        let home = NSHomeDirectory()
-        let path = ((raw as NSString).expandingTildeInPath as NSString).standardizingPath
-        let systemPrefixes = ["/Library", "/System", "/etc", "/usr", "/bin", "/sbin", "/private", "/var", "/opt"]
-        if systemPrefixes.contains(where: { path == $0 || path.hasPrefix($0 + "/") }) { return true }
-        // `~/Library` jest chronione (LaunchAgents, Preferences…), ale dyski chmurowe (OneDrive, Google Drive, iCloud) leżą w `~/Library/CloudStorage`
-        // i `~/Library/Mobile Documents`: to zwykłe cele użytkownika
-        let cloud = [home + "/Library/CloudStorage", home + "/Library/Mobile Documents"]
-        if cloud.contains(where: { path == $0 || path.hasPrefix($0 + "/") }) { return false }
-        if path == home + "/Library" || path.hasPrefix(home + "/Library/") { return true }
-        if path == home || path.hasPrefix(home + "/") {
-            let relative = path.dropFirst(home.count).split(separator: "/")
-            if relative.contains(where: { $0.hasPrefix(".") }) { return true }
-        }
-        return path.split(separator: "/").contains { $0.hasPrefix(".") && $0 != "." }
-    }
+    static func isProtectedDestination(_ raw: String) -> Bool { DestinationSafety.isProtected(raw) }
 
     /// Rodzaje Hazela (`hazelkind:`) i identyfikatory UTI zapisane wprost.
     private static let kinds: [String: String] = [

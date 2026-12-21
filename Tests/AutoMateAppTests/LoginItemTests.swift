@@ -29,6 +29,32 @@ struct LoginItemTests {
         #expect((dict["StandardErrorPath"] as? String)?.hasPrefix("/") == true)
     }
 
+    @Test("agent wskazujący inną kopię programu nie jest „włączony” dla tej kopii")
+    func anAgentForAnotherCopyIsNotEnabled() throws {
+        try withDirectory { dir in
+            let url = dir.appendingPathComponent("pl.automate.daemon.plist")
+            try LoginItem(plistURL: url, executablePath: "/Volumes/autoMate/autoMate.app/Contents/MacOS/automate", logPath: log).plistData()
+                .write(to: url)
+            let item = LoginItem(plistURL: url, executablePath: executable, logPath: log)
+            #expect(!item.isEnabled && item.registeredExecutable == "/Volumes/autoMate/autoMate.app/Contents/MacOS/automate")
+            try item.enable()                                                                   // przełącznik naprawia wskazanie
+            #expect(item.isEnabled)
+        }
+    }
+
+    @Test("kopia uruchomiona z obrazu dysku albo po translokacji nie zapisuje agenta", arguments: [
+        "/private/var/folders/ab/cd/T/AppTranslocation/1234/d/autoMate.app/Contents/MacOS/automate",
+        "/Volumes/autoMate 0.2/autoMate.app/Contents/MacOS/automate",
+    ])
+    func anEphemeralLocationIsRefused(path: String) throws {
+        try withDirectory { dir in
+            let url = dir.appendingPathComponent("pl.automate.daemon.plist")
+            let item = LoginItem(plistURL: url, executablePath: path, logPath: log)
+            #expect(throws: LoginItemError.ephemeralLocation(path)) { try item.enable() }
+            #expect(!FileManager.default.fileExists(atPath: url.path))
+        }
+    }
+
     @Test("enable i disable przełączają plik")
     func enableDisableTogglesFile() throws {
         try withDirectory { dir in

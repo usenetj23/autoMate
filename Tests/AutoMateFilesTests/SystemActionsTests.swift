@@ -13,6 +13,12 @@ private final class RecordingRunner: FileProcessRunning, @unchecked Sendable {
     }
 }
 
+private struct FailingRunner: FileProcessRunning {
+    func run(_ executable: String, _ arguments: [String], timeout: TimeInterval) throws -> FileProcessResult {
+        FileProcessResult(status: 1, output: "błąd", timedOut: false)
+    }
+}
+
 @Suite struct SystemActionsTests {
     private func run(_ actions: [SystemAction], files: [String: String] = ["in/a.txt": "treść"], on name: String = "in/a.txt") throws -> (FSBox, RecordingRunner, [ActionOutcome]) {
         let box = try FSBox()
@@ -52,6 +58,24 @@ private final class RecordingRunner: FileProcessRunning, @unchecked Sendable {
         var reserved = Set<String>()
         let planned = FilePlanner(exists: { _ in false }).plan(FileRule(name: "R", actions: [.system(.setLocked(false))]), for: try SystemFileAttributes().read(path: file), now: Date(), reserved: &reserved)
         #expect(planned[0].status == .willRun)
+    }
+
+    /// Plan bywa nieaktualny: między planem a wykonaniem ktoś zapisał plik pod nazwą archiwum albo aliasu. Ten plik nie może
+    /// zostać nadpisany ani skasowany (wcześniej nieudane `ditto` usuwało cel, czyli cudzy plik).
+    @Test(arguments: [SystemAction.archive, .makeAlias(destination: nil)])
+    func aTargetThatAppearedAfterPlanningIsNeverOverwrittenOrRemoved(action: SystemAction) throws {
+        let box = try FSBox(); defer { box.cleanup() }
+        let file = try box.file("in/a.txt", "x")
+        let ops = FSBoxOperations(trashFolder: box.path("kosz"))
+        let executor = FileActionExecutor(operations: ops, runner: FailingRunner(), history: try FileHistoryStore(path: ":memory:"))
+        let rule = FileRule(name: "R", actions: [.system(action)])
+        var reserved = Set<String>()
+        let plan = FilePlanner(exists: { ops.exists($0) }).plan(rule, for: try SystemFileAttributes().read(path: file), now: Date(), reserved: &reserved)
+        let target = try #require(plan[0].destination)
+        try Data("cudzy".utf8).write(to: URL(fileURLWithPath: target))
+        let outcomes = executor.execute(plan, rule: rule, folderID: UUID(), dryRun: false)
+        #expect(outcomes[0].status == .failed)
+        #expect((try? String(contentsOfFile: target, encoding: .utf8)) == "cudzy")
     }
 
     @Test func archiveUsesDittoWithoutAShellAndNumbersTheTarget() throws {
@@ -105,8 +129,8 @@ private final class RecordingRunner: FileProcessRunning, @unchecked Sendable {
 
 @Suite struct SyncUploadContentsAndUndoTests {
     @Test func uploadAddressesAreValidatedAndNeverCarryCredentials() {
-        for good in ["https://s.example/a/", "sftp://host/dir", "ftps://h/x", "ftp://h"] { #expect(SystemAction.uploadProblem(good) == nil, "\(good)") }
-        for bad in ["http://x/", "file:///etc", "https://user:pass@h/", "https://user@h/", "-o x https://h", "https:///a", "javascript:1", ""] {
+        for good in ["https://s.example/a/", "sftp://host/dir", "ftps://h/x"] { #expect(SystemAction.uploadProblem(good) == nil, "\(good)") }
+        for bad in ["http://x/", "ftp://h", "file:///etc", "https://user:pass@h/", "https://user@h/", "-o x https://h", "https:///a", "javascript:1", ""] {
             #expect(SystemAction.uploadProblem(bad) != nil, "\(bad)")
         }
     }
@@ -155,6 +179,27 @@ private final class RecordingRunner: FileProcessRunning, @unchecked Sendable {
         #expect(Set(names) == ["Folder", "a.txt", "sub", "b.txt"], "\(names)")
         let report = FilePlanReport.rows(for: [result], in: folder)
         #expect(report.contains { $0.path.hasSuffix("b.txt") })
+    }
+
+    /// Folder przeniesiony tą samą regułą: zawartość jest przetwarzana w nowym miejscu, a podgląd pokazuje te same pliki co
+    /// wykonanie (wcześniej wykonanie szukało zawartości pod starą ścieżką i nie robiło nic).
+    @Test func contentsOfAMovedFolderAreProcessedWhereTheFolderEndedUp() throws {
+        let box = try FSBox(); defer { box.cleanup() }
+        try box.file("in/Folder/a.txt")
+        let history = try FileHistoryStore(path: ":memory:")
+        let processor = FileRuleProcessor(operations: FSBoxOperations(trashFolder: box.path("kosz")), history: history)
+        let isDirectory = Condition(.kind, .conformsTo, .text("public.folder"))
+        let dive = FileRule(name: "Przenieś i przejrzyj", conditions: .leaf(isDirectory),
+                            actions: [.move(destination: FilePattern(box.path("out")), conflict: .number), .system(.runRulesOnContents)])
+        let tag = FileRule(name: "Plik", conditions: .leaf(Condition(.fileExtension, .equals, .text("txt"))), actions: [.addTags(["t"])])
+        let folder = WatchedFolder(path: box.path("in"), previewOnly: false, rules: [dive, tag])
+        var reserved = Set<String>()
+        let preview = processor.process(path: box.path("in/Folder"), in: folder, dryRun: true, reserved: &reserved)
+        var reservedRun = Set<String>()
+        let run = processor.process(path: box.path("in/Folder"), in: folder, dryRun: false, reserved: &reservedRun)
+        func names(_ r: RuleRunResult) -> [String] { r.flattened.map { ($0.originalPath as NSString).lastPathComponent }.sorted() }
+        #expect(names(preview) == ["Folder", "a.txt"] && names(run) == names(preview), "\(names(run))")
+        #expect(try SystemFileAttributes().read(path: box.path("out/Folder/a.txt")).tags == ["t"])
     }
 
     @Test func keepRelativePathRebuildsTheSubfolderStructureInTheTarget() throws {

@@ -38,11 +38,15 @@ public final class SystemWindowProvider: WindowProviding, @unchecked Sendable {
             return WindowSnapshot(title: nil)
         }
         let element = AXUIElementCreateApplication(app.processIdentifier)
+        // Zawieszona aplikacja na wierzchu nie może blokować odczytu na domyślne ~6 s przy każdej zmianie.
+        AXUIElementSetMessagingTimeout(element, Self.messagingTimeout)
         var window: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXFocusedWindowAttribute as CFString, &window) == .success,
               let window else { return WindowSnapshot(title: nil) }
         var title: CFTypeRef?
-        AXUIElementCopyAttributeValue(window as! AXUIElement, kAXTitleAttribute as CFString, &title)
+        let windowElement = window as! AXUIElement
+        AXUIElementSetMessagingTimeout(windowElement, Self.messagingTimeout)    // limit nie przechodzi z elementu aplikacji
+        AXUIElementCopyAttributeValue(windowElement, kAXTitleAttribute as CFString, &title)
         let text = (title as? String).flatMap { $0.isEmpty ? nil : $0 }
         return WindowSnapshot(title: text)
     }
@@ -69,7 +73,15 @@ public final class SystemWindowProvider: WindowProviding, @unchecked Sendable {
 
     // MARK: -
 
-    fileprivate func fire() { lock.withLock { onChange }?() }
+    /// Najdłuższe czekanie na odpowiedź aplikacji przez Accessibility.
+    static let messagingTimeout: Float = 0.5
+    private let notifyQueue = DispatchQueue(label: "pl.automate.window.notify", qos: .utility)
+
+    /// Powiadomienia przychodzą na głównym wątku; odczyt tytułu (AX, czeka na aplikację) idzie już poza nim.
+    fileprivate func fire() {
+        guard let onChange = lock.withLock({ onChange }) else { return }
+        notifyQueue.async { onChange() }
+    }
 
     private func dropObserver() {
         if let observer {
@@ -90,6 +102,7 @@ public final class SystemWindowProvider: WindowProviding, @unchecked Sendable {
         }
         guard AXObserverCreate(app.processIdentifier, callback, &created) == .success, let created else { return }
         let element = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(element, Self.messagingTimeout)
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         for name in Self.notifications { AXObserverAddNotification(created, element, name as CFString, refcon) }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .defaultMode)
