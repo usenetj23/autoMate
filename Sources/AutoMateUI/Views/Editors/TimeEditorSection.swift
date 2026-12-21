@@ -16,7 +16,7 @@ struct TimeEditorSection: View {
                 Text("Codziennie").tag(TimeSchedule.Unit.daily)
                 Text("Co tydzień").tag(TimeSchedule.Unit.weekly)
             }
-            .infoTip(L("Jak często wyzwalacz się odpala. „Co kilka minut” i „co kilka godzin” liczą od północy, „codziennie” i „co tydzień” odpalają o jednej godzinie w zaznaczone dni tygodnia."))
+            .infoTip(L("Jak często wyzwalacz się odpala. „Co kilka minut” i „co kilka godzin” liczą od północy, „codziennie” odpala o jednej godzinie w zaznaczone dni, a „co tydzień” raz w tygodniu, w wybrany dzień."))
             switch editor.timeUnit {
             case .minutes:
                 NumericTextField(editor: editor, field: .timeEvery, prompt: "1…1440")
@@ -31,7 +31,7 @@ struct TimeEditorSection: View {
                     .infoTip(L("Godzina i minuta odpalenia, w każdy dzień zaznaczony niżej."))
             }
             HStack {
-                Text("Dni tygodnia")
+                Text(editor.timeUnit == .weekly ? L("Dzień tygodnia") : L("Dni tygodnia"))
                 Spacer()
                 ForEach(1...7, id: \.self) { day in
                     Toggle(Self.weekdayNames[day - 1], isOn: Binding(
@@ -39,7 +39,9 @@ struct TimeEditorSection: View {
                         .toggleStyle(.button)
                 }
             }
-            .infoTip(L("Dni, w które harmonogram działa; kliknij dzień, żeby go włączyć lub wyłączyć. Musi zostać zaznaczony co najmniej jeden."))
+            .infoTip(editor.timeUnit == .weekly
+                     ? L("Dzień, w który wyzwalacz odpala się co tydzień; kliknij inny dzień, żeby go zmienić.")
+                     : L("Dni, w które harmonogram działa; kliknij dzień, żeby go włączyć lub wyłączyć. Musi zostać zaznaczony co najmniej jeden."))
             Toggle("Tylko w przedziale godzin", isOn: $editor.hasBetween)
                 .infoTip(L("Odpala tylko terminy mieszczące się między godziną „Od” a „Do” (obie włącznie). Przedział może przechodzić przez północ, np. 22:00–6:00."))
             if editor.hasBetween {

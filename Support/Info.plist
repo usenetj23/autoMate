@@ -9,9 +9,9 @@
     <key>CFBundleExecutable</key><string>automate</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.9</string>
+    <key>CFBundleShortVersionString</key><string>0.1.10</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
-    <key>CFBundleVersion</key><string>0.1.9</string>
+    <key>CFBundleVersion</key><string>0.1.10</string>
     <key>LSUIElement</key><true/>
     <!-- Sparkle: aktualizacje z najnowszego wydania na GitHubie, podpisane kluczem EdDSA (lista i archiwum). Bez
          SUEnableAutomaticChecks Sparkle przy drugim uruchomieniu raz pyta, czy sprawdzać automatycznie. -->

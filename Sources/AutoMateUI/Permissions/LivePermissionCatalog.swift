@@ -156,7 +156,11 @@ public final class LivePermissionCatalog: PermissionCatalog, @unchecked Sendable
             await settle()
         case .accessibility:
             let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-            _ = AXIsProcessTrustedWithOptions(options)
+            // macOS pyta tylko raz; po odmowie (albo przy wpisie starej kopii aplikacji) monit już się nie pokaże,
+            // więc od razu otwieramy właściwy panel, gdzie można włączyć przełącznik albo usunąć i dodać wpis.
+            if !AXIsProcessTrustedWithOptions(options) {
+                await MainActor.run { _ = NSWorkspace.shared.open(AppPermission.accessibility.settingsURL) }
+            }
         case .focus:
             await withCheckedContinuation { continuation in
                 INFocusStatusCenter.default.requestAuthorization { _ in continuation.resume() }

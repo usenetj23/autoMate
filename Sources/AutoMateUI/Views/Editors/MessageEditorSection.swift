@@ -13,31 +13,34 @@ struct MessageEditorSection: View {
             Section { PermissionNotice(permission: .fullDiskAccess) }
         }
         Section("Nadawcy") {
-            if editor.selectedChoices.isEmpty && !editor.messageAnySender {
-                Text("Nie wybrano nadawców: wyzwalacz nic nie uruchomi.").foregroundStyle(.orange)
-            }
-            ForEach(editor.selectedChoices, id: \.id) { ref in
+            Toggle("Każdy nadawca", isOn: $editor.messageAnySender)
+                .infoTip(L("Wyzwalacz reaguje na wiadomości od wszystkich. Lista nadawców jest wtedy ukryta i pomijana, ale zostaje zapisana: wyłącz przełącznik, żeby do niej wrócić. Filtr treści poniżej nadal działa."))
+            // Przy „każdym nadawcy” lista jest pomijana (`MessageSpec.matches`), więc jej nie pokazujemy; zostaje zapisana na powrót.
+            if !editor.messageAnySender {
+                if editor.selectedChoices.isEmpty {
+                    Text("Nie wybrano nadawców: wyzwalacz nic nie uruchomi.").foregroundStyle(.orange)
+                }
+                ForEach(editor.selectedChoices, id: \.id) { ref in
+                    HStack {
+                        Text(ref.name)
+                        Spacer()
+                        Button { editor.removeMessageSender(ref.id) } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain)
+                            .help("Usuń nadawcę").accessibilityLabel("Usuń nadawcę")
+                    }
+                }
                 HStack {
-                    Text(ref.name)
-                    Spacer()
-                    Button { editor.removeMessageSender(ref.id) } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain)
-                        .help("Usuń nadawcę").accessibilityLabel("Usuń nadawcę")
+                    TextField("Numer telefonu (+48…) lub e-mail", text: $sender)
+                        .infoTip(L("Numer telefonu lub e-mail nadawcy, np. +48 600 100 200. Wpisz i kliknij „Dodaj”; można dodać kilku nadawców."))
+                    Button("Dodaj") { editor.addMessageSender(sender); sender = "" }
+                        .disabled(sender.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                HStack {
+                    TextField("Albo fragment identyfikatora", text: $fragment)
+                        .infoTip(L("Część numeru lub adresu, np. „@firma.pl”: pasuje każdy nadawca, którego numer albo e-mail ją zawiera. Wpisz i kliknij „Dodaj”."))
+                    Button("Dodaj") { editor.addNamePattern(fragment); fragment = "" }
+                        .disabled(fragment.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-            HStack {
-                TextField("Numer telefonu (+48…) lub e-mail", text: $sender)
-                    .infoTip(L("Numer telefonu lub e-mail nadawcy, np. +48 600 100 200. Wpisz i kliknij „Dodaj”; można dodać kilku nadawców."))
-                Button("Dodaj") { editor.addMessageSender(sender); sender = "" }
-                    .disabled(sender.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            HStack {
-                TextField("Albo fragment identyfikatora", text: $fragment)
-                    .infoTip(L("Część numeru lub adresu, np. „@firma.pl”: pasuje każdy nadawca, którego numer albo e-mail ją zawiera. Wpisz i kliknij „Dodaj”."))
-                Button("Dodaj") { editor.addNamePattern(fragment); fragment = "" }
-                    .disabled(fragment.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            Toggle("Każdy nadawca", isOn: $editor.messageAnySender)
-                .infoTip(L("Wyzwalacz reaguje na wiadomości od wszystkich, a lista nadawców nie jest wtedy sprawdzana. Filtr treści poniżej nadal działa."))
             Text(editor.messageAnySender
                  ? "Treść każdej wiadomości, także od nieznanych numerów i kodów weryfikacyjnych, trafi do akcji (np. do czytania na głos)."
                  : "Numer można wpisać z odstępami albo bez kierunkowego. Nazwy kontaktów nie są dostępne: autoMate widzi tylko numer lub e-mail nadawcy.")

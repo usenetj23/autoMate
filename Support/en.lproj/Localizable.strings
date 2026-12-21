@@ -294,6 +294,8 @@
 "Działa" = "Running";
 "Działa z Apple Music i Spotify. Spotify nie podaje gatunku." = "Works with Apple Music and Spotify. Spotify does not provide the genre.";
 "Działa, gdy Intermezzo jest zainstalowane; jeśli nie jest uruchomione, adres je uruchomi." = "Works when Intermezzo is installed; if it is not running, the address opens it.";
+"Dzień tygodnia" = "Day of the week";
+"Dzień, w który wyzwalacz odpala się co tydzień; kliknij inny dzień, żeby go zmienić." = "The day on which the trigger fires each week; click another day to change it.";
 "Dziś: autor skryptów akcji (opis → skrypt do obejrzenia). Funkcje działają tylko po kliknięciu, a bez tego przełącznika program niczego nie wysyła." = "Today: a script author for actions (description → script to review). The features work only when you click them, and without this switch the app sends nothing.";
 "Długa przerwa teraz" = "Long break now";
 "Długość geograficzna" = "Longitude";
@@ -435,7 +437,7 @@
 "Internet: nie" = "Internet: no";
 "Internet: tak" = "Internet: yes";
 "Jak autoMate szuka nowych wersji. Tylko na żądanie: wyłącznie po „Sprawdź teraz…”. Codziennie i pytaj: sprawdza raz dziennie i pyta przed instalacją. Instaluj automatycznie: sam pobiera nową wersję." = "How autoMate looks for new versions. Check only on request: only after “Check Now…”. Daily and ask: checks once a day and asks before installing. Install automatically: downloads the new version by itself.";
-"Jak często wyzwalacz się odpala. „Co kilka minut” i „co kilka godzin” liczą od północy, „codziennie” i „co tydzień” odpalają o jednej godzinie w zaznaczone dni tygodnia." = "How often the trigger fires. “Every few minutes” and “every few hours” count from midnight; “daily” and “weekly” fire at one time on the selected weekdays.";
+"Jak często wyzwalacz się odpala. „Co kilka minut” i „co kilka godzin” liczą od północy, „codziennie” odpala o jednej godzinie w zaznaczone dni, a „co tydzień” raz w tygodniu, w wybrany dzień." = "How often the trigger fires. “Every few minutes” and “every few hours” count from midnight; “daily” fires at one time on the selected days, and “weekly” once a week, on the chosen day.";
 "Jak głęboko plik leży pod obserwowanym folderem: 0 to plik bezpośrednio w folderze, 1 w jego podfolderze itd. Wpisz liczbę całkowitą." = "How deep the file sits under the watched folder: 0 means directly in the folder, 1 in its subfolder, and so on. Enter a whole number.";
 "Jak głęboko w podfoldery sięgają reguły: 0 to tylko pliki leżące bezpośrednio w folderze, najwyżej 8 poziomów. Ustaw strzałkami." = "How deep into subfolders the rules reach: 0 means only files directly in the folder, at most 8 levels. Set with the arrows.";
 "Jak porównać tekst z wzorcem: zawiera, zaczyna się od, jest równy albo wyrażenie regularne (regex). Wielkość liter nie ma znaczenia." = "How to compare the text with the pattern: contains, starts with, equals, or regular expression (regex). Letter case does not matter.";
@@ -922,6 +924,7 @@
 "Pole „%@” wymaga liczby całkowitej." = "The field “%@” requires an integer.";
 "Pole „%@” wymaga liczby, np. 52,2297." = "The field “%@” requires a number, e.g. 52.2297.";
 "Pole „%@”: wartość poza zakresem (%lld…%lld)." = "The field “%@”: value out of range (%lld…%lld).";
+"Pole „%@”: wartość poza zakresem (najmniejsza to %lld)." = "Field “%@”: value out of range (the smallest is %lld).";
 "Pole „%@”: wartość poza zakresem (największa to %lld)." = "The field “%@”: value out of range (the largest is %lld).";
 "Pole „%@”: wartość poza zakresem." = "The field “%@”: value out of range.";
 "Polecenie" = "Command";
@@ -970,7 +973,7 @@
 "Pozwala autoMate sterować aplikacją Muzyka. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję Muzyka." = "Lets autoMate control the Music app. Click “Allow…” to agree right away, or in System Settings → Privacy & Security → Automation expand autoMate and turn on Music.";
 "Pozwala autoMate sterować aplikacją TV. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję TV." = "Lets autoMate control the TV app. Click “Allow…” to agree right away, or in System Settings → Privacy & Security → Automation expand autoMate and turn on TV.";
 "Pozwala czytać Wiadomości i pliki w chronionych folderach. macOS nie pyta o tę zgodę sam: w Ustawieniach systemowych → Prywatność i ochrona → Pełny dostęp do dysku włącz autoMate (albo dodaj go przyciskiem +), potem uruchom program ponownie." = "Lets autoMate read Messages and files in protected folders. macOS never asks for this by itself: in System Settings → Privacy & Security → Full Disk Access turn on autoMate (or add it with the + button), then restart the app.";
-"Pozwala odczytać tytuł okna na wierzchu. Włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Dostępność; jeśli go nie ma na liście, dodaj aplikację przyciskiem +." = "Lets autoMate read the title of the frontmost window. Turn on autoMate in System Settings → Privacy & Security → Accessibility; if it is not on the list, add the app with the + button.";
+"Pozwala odczytać tytuł okna na wierzchu. „Zezwól…” otwiera Ustawienia systemowe → Prywatność i ochrona → Dostępność: włącz tam autoMate, a jeśli go nie ma, dodaj go przyciskiem +. Gdy przełącznik jest włączony, a status to „Odmówiona”, wpis należy do innej kopii aplikacji: usuń go przyciskiem − i dodaj autoMate.app z folderu Aplikacje." = "Lets autoMate read the title of the front window. “Allow…” opens System Settings → Privacy & Security → Accessibility: turn autoMate on there, and if it is not listed, add it with the + button. If the switch is on and the status says “Denied”, the entry belongs to another copy of the app: remove it with the − button and add autoMate.app from the Applications folder.";
 "Pozwala skryptom autoMate sterować innymi aplikacjami. Kliknij „Zezwól…”, a potem w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz właściwą aplikację." = "Lets autoMate scripts control other apps. Click “Allow…”, then in System Settings → Privacy & Security → Automation expand autoMate and turn on the app you need.";
 "Pozwala sprawdzić, czy tryb skupienia jest włączony. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Skupienie." = "Lets autoMate check whether a Focus mode is on. Click “Allow…” or turn on autoMate in System Settings → Privacy & Security → Focus.";
 "Pozwala używać w regułach nazw miejscowości ze współrzędnych GPS zdjęć ({gps.city}, {gps.country}, warunek „Nazwa miejsca zdjęcia”). Współrzędne (zaokrąglone do ok. 1 km) są wtedy wysyłane do usługi Apple; wyniki są buforowane w pamięci. Wyłączone: reguły z nazwami miejsc nie dopasowują zdjęć. Reguły po współrzędnych i promieniu działają zawsze lokalnie." = "Lets rules use place names from the GPS coordinates of photos ({gps.city}, {gps.country}, the “Photo place name” condition). The coordinates (rounded to about 1 km) are then sent to an Apple service; the results are kept in memory. Off: rules with place names do not match photos. Rules with coordinates and a radius always work locally.";
@@ -1531,7 +1534,7 @@
 "Wysłano testowe powiadomienie." = "A test notification was sent.";
 "Wytnij" = "Cut";
 "Wyzwalacz" = "Trigger";
-"Wyzwalacz reaguje na wiadomości od wszystkich, a lista nadawców nie jest wtedy sprawdzana. Filtr treści poniżej nadal działa." = "The trigger reacts to messages from anyone, and the sender list is not checked. The text filter below still applies.";
+"Wyzwalacz reaguje na wiadomości od wszystkich. Lista nadawców jest wtedy ukryta i pomijana, ale zostaje zapisana: wyłącz przełącznik, żeby do niej wrócić. Filtr treści poniżej nadal działa." = "The trigger reacts to messages from everyone. The list of senders is then hidden and ignored, but it is kept: turn the switch off to get back to it. The content filter below still works.";
 "Wyzwalacz uruchamia wybrany skrót, gdy coś się zmieni: połączy się VPN, zacznie spotkanie, podłączysz zasilacz." = "A trigger runs the chosen shortcut when something changes: a VPN connects, a meeting starts, you plug in the charger.";
 "Wyzwalacz „Kalendarz”: lista kalendarzy, wydarzenia i ich początek lub koniec." = "The “Calendar” trigger: the list of calendars, events and their start or end.";
 "Wyzwalacz „Okno”: tytuł okna na wierzchu." = "The “Window” trigger: the title of the front window.";
@@ -1692,6 +1695,7 @@
 "autoMate" = "autoMate";
 "autoMate %@ jest gotowe do instalacji. Szczegóły w menu autoMate na pasku." = "autoMate %@ is ready to install. Details are in the autoMate menu in the menu bar.";
 "autoMate %@ jest pobrane i zainstaluje się przy zamknięciu aplikacji." = "autoMate %@ is downloaded and will be installed when the app quits.";
+"autoMate działa z folderu tymczasowego (otwarty prosto z pobranego pliku lub obrazu dysku). Zakończ go, przenieś autoMate.app do folderu Aplikacje i otwórz stamtąd: dopiero wtedy zgody i start przy logowaniu zostaną na stałe." = "autoMate is running from a temporary folder (opened straight from the download or the disk image). Quit it, move autoMate.app to the Applications folder and open it from there: only then do permissions and starting at login stay.";
 "autoMate działa z obrazu dysku albo z folderu tymczasowego. Przenieś aplikację do folderu Aplikacje i uruchom ją stamtąd." = "autoMate is running from a disk image or a temporary folder. Move the app to the Applications folder and open it from there.";
 "autoMate jest darmowe, ze wszystkimi funkcjami. Żadna nie zależy od wpłaty." = "autoMate is free, with all its features. None of them depends on a donation.";
 "autoMate nie jest gotowy (wstrzymany albo jeszcze startuje)." = "autoMate is not ready (paused or still starting).";

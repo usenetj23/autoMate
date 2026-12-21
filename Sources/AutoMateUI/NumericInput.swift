@@ -1,4 +1,5 @@
 import AutoMateCore
+import AutoMateSources
 import Foundation
 
 /// Pole liczbowe formularza.
@@ -25,6 +26,17 @@ public enum NumericField: CaseIterable, Hashable, Sendable {
     }
 
     public var allowsNegative: Bool { self == .startOffset || self == .endOffset || self == .sunOffset }
+
+    /// Najmniejsza wartość, gdy walidacja wyzwalacza mówi o niej w innej jednostce niż pole (sekundy przy polu w minutach)
+    /// albo gdy inaczej błąd pojawiłby się dopiero przy zapisie.
+    var minimum: Int? {
+        switch self {
+        case .idleMinutes: return 1
+        case .bleAbsent: return BLENearbyMatch.absentLimits.lowerBound
+        case .placeRadius: return PlaceRegion.radiusLimits.lowerBound
+        default: return nil
+        }
+    }
 
     /// Limit jak w parserze plików (30 dni), który chroni też przed przepełnieniem `Duration`.
     /// Próg baterii ma tu tylko zakres techniczny, a 1…99 sprawdza `TriggerValidation`.
@@ -75,6 +87,9 @@ public enum NumericInput: Equatable, Sendable {
         }
         if number < 0, !field.allowsNegative {
             return .invalid(L("Pole „\(field.label)” nie może być ujemne."))
+        }
+        if let minimum = field.minimum, number < minimum {
+            return .invalid(L("Pole „\(field.label)”: wartość poza zakresem (najmniejsza to \(minimum))."))
         }
         if abs(number) > field.maxMagnitude {
             return .invalid(L("Pole „\(field.label)”: wartość poza zakresem (największa to \(field.maxMagnitude))."))

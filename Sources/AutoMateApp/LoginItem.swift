@@ -41,7 +41,9 @@ public struct LoginItem: Sendable {
         return (dictionary["ProgramArguments"] as? [String])?.first
     }
 
-    static func isEphemeral(_ path: String) -> Bool {
+    /// Folder tymczasowy (translokacja macOS, obraz dysku, `/tmp`): stąd nie da się zapisać startu przy logowaniu,
+    /// a zgody i ustawienia trafiają do kopii, której po zamknięciu już nie będzie.
+    public static func isEphemeral(_ path: String) -> Bool {
         path.contains("/AppTranslocation/") || path.hasPrefix("/Volumes/") || path.hasPrefix("/private/var/folders/")
             || path.hasPrefix("/var/folders/") || path.hasPrefix("/private/tmp/") || path.hasPrefix("/tmp/")
     }

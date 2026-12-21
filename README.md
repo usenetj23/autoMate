@@ -82,8 +82,8 @@ Pause everything, or turn a single folder off, without opening the window. Every
 
 ## Install
 
-1. Download `autoMate-<version>-macos-arm64.zip` from [Releases](https://github.com/usenetj23/autoMate/releases/latest) and unpack it.
-2. Move `autoMate.app` to Applications and open it.
+1. Download `autoMate-<version>.dmg` from [Releases](https://github.com/usenetj23/autoMate/releases/latest) and open it.
+2. Drag `autoMate.app` to Applications and open it. The zip in the same release has the same app.
 3. Add a trigger. macOS asks for a permission only when a trigger needs it, and **Settings, Permissions** lists them all.
 
 To change the language, open **Settings, General**.
@@ -130,7 +130,7 @@ The licence does not cover the name autoMate or its icon. Give a changed version
 
 - **Opisy w aplikacji**: przy każdej opcji jest ikona **i** z opisem, co opcja robi i jak ją ustawić.
 
-**Instalacja**: pobierz zip z [wydań](https://github.com/usenetj23/autoMate/releases/latest), przenieś `autoMate.app` do Aplikacji i otwórz. Język zmienisz w zakładce Ogólne w Ustawieniach.
+**Instalacja**: pobierz plik `.dmg` z [wydań](https://github.com/usenetj23/autoMate/releases/latest), otwórz go, przeciągnij `autoMate.app` do Aplikacji i otwórz. Język zmienisz w zakładce Ogólne w Ustawieniach.
 
 **Aktualizacje** przez Sparkle działają od wersji 0.1.9 (tę jedną zainstaluj ręcznie). W Ustawieniach, w zakładce „O autoMate”, wybierz: sprawdzaj tylko na żądanie, sprawdzaj codziennie i pytaj albo instaluj automatycznie (przy zamknięciu autoMate). Sprawdzanie pobiera z GitHuba tylko listę wydań, a nową wersję dopiero przy aktualizacji; każda aktualizacja jest podpisana i sprawdzana przed instalacją.
 

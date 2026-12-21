@@ -21,6 +21,11 @@ extension TriggerEditorModel {
             guard var schedule = timeSchedule, schedule.unit != newValue else { return }
             let old = schedule.unit.event
             schedule.unit = newValue
+            // „Co tydzień” to jeden dzień; bez tego wszystkie zaznaczone dni robiły z niego „codziennie”.
+            if newValue == .weekly, schedule.weekdays.count != 1 {
+                let today = Self.isoWeekday(of: currentDate)
+                schedule.weekdays = [schedule.weekdays.contains(today) ? today : schedule.weekdays.min() ?? today]
+            }
             timeSchedule = schedule
             // Słowo zdarzenia to jednostka: zaznaczenie i osobna akcja przechodzą na nowe słowo.
             draft.events = [newValue.event]
@@ -44,8 +49,19 @@ extension TriggerEditorModel {
 
     public func toggleWeekday(_ day: Int) {
         guard var schedule = timeSchedule else { return }
-        if schedule.weekdays.contains(day) { schedule.weekdays.remove(day) } else { schedule.weekdays.insert(day) }
+        if schedule.unit == .weekly {
+            schedule.weekdays = [day]
+        } else if schedule.weekdays.contains(day) {
+            schedule.weekdays.remove(day)
+        } else {
+            schedule.weekdays.insert(day)
+        }
         timeSchedule = schedule
+    }
+
+    /// Dzień tygodnia 1 = poniedziałek … 7 = niedziela (jak w `TimeSchedule.weekdays`).
+    static func isoWeekday(of date: Date) -> Int {
+        (Calendar.current.component(.weekday, from: date) + 5) % 7 + 1
     }
 
     public var hasBetween: Bool {

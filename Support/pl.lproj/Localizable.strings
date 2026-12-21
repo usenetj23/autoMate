@@ -294,6 +294,8 @@
 "Działa" = "Działa";
 "Działa z Apple Music i Spotify. Spotify nie podaje gatunku." = "Działa z Apple Music i Spotify. Spotify nie podaje gatunku.";
 "Działa, gdy Intermezzo jest zainstalowane; jeśli nie jest uruchomione, adres je uruchomi." = "Działa, gdy Intermezzo jest zainstalowane; jeśli nie jest uruchomione, adres je uruchomi.";
+"Dzień tygodnia" = "Dzień tygodnia";
+"Dzień, w który wyzwalacz odpala się co tydzień; kliknij inny dzień, żeby go zmienić." = "Dzień, w który wyzwalacz odpala się co tydzień; kliknij inny dzień, żeby go zmienić.";
 "Dziś: autor skryptów akcji (opis → skrypt do obejrzenia). Funkcje działają tylko po kliknięciu, a bez tego przełącznika program niczego nie wysyła." = "Dziś: autor skryptów akcji (opis → skrypt do obejrzenia). Funkcje działają tylko po kliknięciu, a bez tego przełącznika program niczego nie wysyła.";
 "Długa przerwa teraz" = "Długa przerwa teraz";
 "Długość geograficzna" = "Długość geograficzna";
@@ -435,7 +437,7 @@
 "Internet: nie" = "Internet: nie";
 "Internet: tak" = "Internet: tak";
 "Jak autoMate szuka nowych wersji. Tylko na żądanie: wyłącznie po „Sprawdź teraz…”. Codziennie i pytaj: sprawdza raz dziennie i pyta przed instalacją. Instaluj automatycznie: sam pobiera nową wersję." = "Jak autoMate szuka nowych wersji. Tylko na żądanie: wyłącznie po „Sprawdź teraz…”. Codziennie i pytaj: sprawdza raz dziennie i pyta przed instalacją. Instaluj automatycznie: sam pobiera nową wersję.";
-"Jak często wyzwalacz się odpala. „Co kilka minut” i „co kilka godzin” liczą od północy, „codziennie” i „co tydzień” odpalają o jednej godzinie w zaznaczone dni tygodnia." = "Jak często wyzwalacz się odpala. „Co kilka minut” i „co kilka godzin” liczą od północy, „codziennie” i „co tydzień” odpalają o jednej godzinie w zaznaczone dni tygodnia.";
+"Jak często wyzwalacz się odpala. „Co kilka minut” i „co kilka godzin” liczą od północy, „codziennie” odpala o jednej godzinie w zaznaczone dni, a „co tydzień” raz w tygodniu, w wybrany dzień." = "Jak często wyzwalacz się odpala. „Co kilka minut” i „co kilka godzin” liczą od północy, „codziennie” odpala o jednej godzinie w zaznaczone dni, a „co tydzień” raz w tygodniu, w wybrany dzień.";
 "Jak głęboko plik leży pod obserwowanym folderem: 0 to plik bezpośrednio w folderze, 1 w jego podfolderze itd. Wpisz liczbę całkowitą." = "Jak głęboko plik leży pod obserwowanym folderem: 0 to plik bezpośrednio w folderze, 1 w jego podfolderze itd. Wpisz liczbę całkowitą.";
 "Jak głęboko w podfoldery sięgają reguły: 0 to tylko pliki leżące bezpośrednio w folderze, najwyżej 8 poziomów. Ustaw strzałkami." = "Jak głęboko w podfoldery sięgają reguły: 0 to tylko pliki leżące bezpośrednio w folderze, najwyżej 8 poziomów. Ustaw strzałkami.";
 "Jak porównać tekst z wzorcem: zawiera, zaczyna się od, jest równy albo wyrażenie regularne (regex). Wielkość liter nie ma znaczenia." = "Jak porównać tekst z wzorcem: zawiera, zaczyna się od, jest równy albo wyrażenie regularne (regex). Wielkość liter nie ma znaczenia.";
@@ -922,6 +924,7 @@
 "Pole „%@” wymaga liczby całkowitej." = "Pole „%@” wymaga liczby całkowitej.";
 "Pole „%@” wymaga liczby, np. 52,2297." = "Pole „%@” wymaga liczby, np. 52,2297.";
 "Pole „%@”: wartość poza zakresem (%lld…%lld)." = "Pole „%@”: wartość poza zakresem (%lld…%lld).";
+"Pole „%@”: wartość poza zakresem (najmniejsza to %lld)." = "Pole „%@”: wartość poza zakresem (najmniejsza to %lld).";
 "Pole „%@”: wartość poza zakresem (największa to %lld)." = "Pole „%@”: wartość poza zakresem (największa to %lld).";
 "Pole „%@”: wartość poza zakresem." = "Pole „%@”: wartość poza zakresem.";
 "Polecenie" = "Polecenie";
@@ -970,7 +973,7 @@
 "Pozwala autoMate sterować aplikacją Muzyka. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję Muzyka." = "Pozwala autoMate sterować aplikacją Muzyka. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję Muzyka.";
 "Pozwala autoMate sterować aplikacją TV. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję TV." = "Pozwala autoMate sterować aplikacją TV. Kliknij „Zezwól…”, żeby zgodzić się od razu, albo w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz pozycję TV.";
 "Pozwala czytać Wiadomości i pliki w chronionych folderach. macOS nie pyta o tę zgodę sam: w Ustawieniach systemowych → Prywatność i ochrona → Pełny dostęp do dysku włącz autoMate (albo dodaj go przyciskiem +), potem uruchom program ponownie." = "Pozwala czytać Wiadomości i pliki w chronionych folderach. macOS nie pyta o tę zgodę sam: w Ustawieniach systemowych → Prywatność i ochrona → Pełny dostęp do dysku włącz autoMate (albo dodaj go przyciskiem +), potem uruchom program ponownie.";
-"Pozwala odczytać tytuł okna na wierzchu. Włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Dostępność; jeśli go nie ma na liście, dodaj aplikację przyciskiem +." = "Pozwala odczytać tytuł okna na wierzchu. Włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Dostępność; jeśli go nie ma na liście, dodaj aplikację przyciskiem +.";
+"Pozwala odczytać tytuł okna na wierzchu. „Zezwól…” otwiera Ustawienia systemowe → Prywatność i ochrona → Dostępność: włącz tam autoMate, a jeśli go nie ma, dodaj go przyciskiem +. Gdy przełącznik jest włączony, a status to „Odmówiona”, wpis należy do innej kopii aplikacji: usuń go przyciskiem − i dodaj autoMate.app z folderu Aplikacje." = "Pozwala odczytać tytuł okna na wierzchu. „Zezwól…” otwiera Ustawienia systemowe → Prywatność i ochrona → Dostępność: włącz tam autoMate, a jeśli go nie ma, dodaj go przyciskiem +. Gdy przełącznik jest włączony, a status to „Odmówiona”, wpis należy do innej kopii aplikacji: usuń go przyciskiem − i dodaj autoMate.app z folderu Aplikacje.";
 "Pozwala skryptom autoMate sterować innymi aplikacjami. Kliknij „Zezwól…”, a potem w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz właściwą aplikację." = "Pozwala skryptom autoMate sterować innymi aplikacjami. Kliknij „Zezwól…”, a potem w Ustawieniach systemowych → Prywatność i ochrona → Automatyzacja rozwiń autoMate i włącz właściwą aplikację.";
 "Pozwala sprawdzić, czy tryb skupienia jest włączony. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Skupienie." = "Pozwala sprawdzić, czy tryb skupienia jest włączony. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Skupienie.";
 "Pozwala używać w regułach nazw miejscowości ze współrzędnych GPS zdjęć ({gps.city}, {gps.country}, warunek „Nazwa miejsca zdjęcia”). Współrzędne (zaokrąglone do ok. 1 km) są wtedy wysyłane do usługi Apple; wyniki są buforowane w pamięci. Wyłączone: reguły z nazwami miejsc nie dopasowują zdjęć. Reguły po współrzędnych i promieniu działają zawsze lokalnie." = "Pozwala używać w regułach nazw miejscowości ze współrzędnych GPS zdjęć ({gps.city}, {gps.country}, warunek „Nazwa miejsca zdjęcia”). Współrzędne (zaokrąglone do ok. 1 km) są wtedy wysyłane do usługi Apple; wyniki są buforowane w pamięci. Wyłączone: reguły z nazwami miejsc nie dopasowują zdjęć. Reguły po współrzędnych i promieniu działają zawsze lokalnie.";
@@ -1531,7 +1534,7 @@
 "Wysłano testowe powiadomienie." = "Wysłano testowe powiadomienie.";
 "Wytnij" = "Wytnij";
 "Wyzwalacz" = "Wyzwalacz";
-"Wyzwalacz reaguje na wiadomości od wszystkich, a lista nadawców nie jest wtedy sprawdzana. Filtr treści poniżej nadal działa." = "Wyzwalacz reaguje na wiadomości od wszystkich, a lista nadawców nie jest wtedy sprawdzana. Filtr treści poniżej nadal działa.";
+"Wyzwalacz reaguje na wiadomości od wszystkich. Lista nadawców jest wtedy ukryta i pomijana, ale zostaje zapisana: wyłącz przełącznik, żeby do niej wrócić. Filtr treści poniżej nadal działa." = "Wyzwalacz reaguje na wiadomości od wszystkich. Lista nadawców jest wtedy ukryta i pomijana, ale zostaje zapisana: wyłącz przełącznik, żeby do niej wrócić. Filtr treści poniżej nadal działa.";
 "Wyzwalacz uruchamia wybrany skrót, gdy coś się zmieni: połączy się VPN, zacznie spotkanie, podłączysz zasilacz." = "Wyzwalacz uruchamia wybrany skrót, gdy coś się zmieni: połączy się VPN, zacznie spotkanie, podłączysz zasilacz.";
 "Wyzwalacz „Kalendarz”: lista kalendarzy, wydarzenia i ich początek lub koniec." = "Wyzwalacz „Kalendarz”: lista kalendarzy, wydarzenia i ich początek lub koniec.";
 "Wyzwalacz „Okno”: tytuł okna na wierzchu." = "Wyzwalacz „Okno”: tytuł okna na wierzchu.";
@@ -1692,6 +1695,7 @@
 "autoMate" = "autoMate";
 "autoMate %@ jest gotowe do instalacji. Szczegóły w menu autoMate na pasku." = "autoMate %@ jest gotowe do instalacji. Szczegóły w menu autoMate na pasku.";
 "autoMate %@ jest pobrane i zainstaluje się przy zamknięciu aplikacji." = "autoMate %@ jest pobrane i zainstaluje się przy zamknięciu aplikacji.";
+"autoMate działa z folderu tymczasowego (otwarty prosto z pobranego pliku lub obrazu dysku). Zakończ go, przenieś autoMate.app do folderu Aplikacje i otwórz stamtąd: dopiero wtedy zgody i start przy logowaniu zostaną na stałe." = "autoMate działa z folderu tymczasowego (otwarty prosto z pobranego pliku lub obrazu dysku). Zakończ go, przenieś autoMate.app do folderu Aplikacje i otwórz stamtąd: dopiero wtedy zgody i start przy logowaniu zostaną na stałe.";
 "autoMate działa z obrazu dysku albo z folderu tymczasowego. Przenieś aplikację do folderu Aplikacje i uruchom ją stamtąd." = "autoMate działa z obrazu dysku albo z folderu tymczasowego. Przenieś aplikację do folderu Aplikacje i uruchom ją stamtąd.";
 "autoMate jest darmowe, ze wszystkimi funkcjami. Żadna nie zależy od wpłaty." = "autoMate jest darmowe, ze wszystkimi funkcjami. Żadna nie zależy od wpłaty.";
 "autoMate nie jest gotowy (wstrzymany albo jeszcze startuje)." = "autoMate nie jest gotowy (wstrzymany albo jeszcze startuje).";

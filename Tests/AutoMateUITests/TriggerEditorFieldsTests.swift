@@ -412,6 +412,27 @@ import Testing
         #expect(!model.validationErrors.contains { $0.contains("dzień tygodnia") })
     }
 
+    @Test func weeklyKeepsExactlyOneWeekday() {
+        let model = editor("time")
+        model.timeUnit = .weekly
+        let selected = (1...7).filter(model.isWeekdaySelected)
+        #expect(selected.count == 1)
+        model.toggleWeekday(selected[0] == 5 ? 6 : 5)
+        #expect((1...7).filter(model.isWeekdaySelected) == [selected[0] == 5 ? 6 : 5])
+        model.toggleWeekday(selected[0] == 5 ? 6 : 5)
+        #expect((1...7).filter(model.isWeekdaySelected).count == 1, "kliknięcie wybranego dnia go nie odznacza")
+    }
+
+    @Test func weeklyKeepsTheOnlySelectedDayAndDailyCanAddMore() {
+        let model = editor("time")
+        for day in 1...7 where day != 3 { model.toggleWeekday(day) }
+        model.timeUnit = .weekly
+        #expect((1...7).filter(model.isWeekdaySelected) == [3])
+        model.timeUnit = .daily
+        model.toggleWeekday(4)
+        #expect((1...7).filter(model.isWeekdaySelected) == [3, 4])
+    }
+
     @Test func betweenToggleKeepsRangeAndConvertsTimes() {
         let model = editor("time")
         #expect(!model.hasBetween)

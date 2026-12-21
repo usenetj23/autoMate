@@ -1,4 +1,5 @@
 import AutoMateCore
+import AutoMateApp
 import AppKit
 import SwiftUI
 
@@ -11,6 +12,10 @@ struct PermissionsView: View {
 
     var body: some View {
         Section("Uprawnienia systemowe") {
+            if LoginItem.isEphemeral(Bundle.main.bundlePath) {
+                Label(L("autoMate działa z folderu tymczasowego (otwarty prosto z pobranego pliku lub obrazu dysku). Zakończ go, przenieś autoMate.app do folderu Aplikacje i otwórz stamtąd: dopiero wtedy zgody i start przy logowaniu zostaną na stałe."), systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout).foregroundStyle(.orange)
+            }
             ForEach(model.rows) { row in
                 PermissionRowView(
                     row: row,
@@ -113,7 +118,7 @@ private extension AppPermission {
         case .calendars: L("Bez tej zgody autoMate nie widzi kalendarzy ani wydarzeń. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Kalendarze (pełny dostęp).")
         case .location: L("Potrzebna do odczytu nazwy sieci Wi-Fi, godzin wschodu i zachodu słońca oraz wyzwalacza „Miejsce”. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Usługi lokalizacji.")
         case .bluetooth: L("Bez niej autoMate nie widzi urządzeń Bluetooth. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Bluetooth.")
-        case .accessibility: L("Pozwala odczytać tytuł okna na wierzchu. Włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Dostępność; jeśli go nie ma na liście, dodaj aplikację przyciskiem +.")
+        case .accessibility: L("Pozwala odczytać tytuł okna na wierzchu. „Zezwól…” otwiera Ustawienia systemowe → Prywatność i ochrona → Dostępność: włącz tam autoMate, a jeśli go nie ma, dodaj go przyciskiem +. Gdy przełącznik jest włączony, a status to „Odmówiona”, wpis należy do innej kopii aplikacji: usuń go przyciskiem − i dodaj autoMate.app z folderu Aplikacje.")
         case .focus: L("Pozwala sprawdzić, czy tryb skupienia jest włączony. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Skupienie.")
         case .notifications: L("Bez niej akcja „Powiadomienie” nie pokaże banera. Kliknij „Zezwól…” albo w Ustawieniach systemowych → Powiadomienia wybierz autoMate i włącz „Zezwalaj na powiadomienia”.")
         case .fullDiskAccess: L("Pozwala czytać Wiadomości i pliki w chronionych folderach. macOS nie pyta o tę zgodę sam: w Ustawieniach systemowych → Prywatność i ochrona → Pełny dostęp do dysku włącz autoMate (albo dodaj go przyciskiem +), potem uruchom program ponownie.")
