@@ -17,7 +17,7 @@ public struct TriggerKindInfo: Identifiable, Sendable, Equatable {
         self.isAvailable = true   // wszystkie typy są obsługiwane; pole zostaje dla kafelków „wkrótce” przy przyszłych typach
     }
 
-    /// Wszystkie typy (dziś 39), posortowane po polsku, w kolejności alfabetycznej polskich nazw.
+    /// Wszystkie typy (dziś 41), posortowane po polsku, w kolejności alfabetycznej polskich nazw.
     public static let all: [TriggerKindInfo] = unsorted.sorted {
         $0.title.compare($1.title, locale: Locale(identifier: "pl_PL")) == .orderedAscending
     }
@@ -31,6 +31,8 @@ public struct TriggerKindInfo: Identifiable, Sendable, Equatable {
         TriggerKindInfo("engf", L("eNGF: zapora"), L("Gdy ochrona się wyłączy, pokaż powiadomienie"), "shield.lefthalf.filled"),
         TriggerKindInfo("volume", L("Dyski i wolumeny"), L("Po podłączeniu dysku zewnętrznego uruchom kopię zapasową"), "externaldrive"),
         TriggerKindInfo("calendar", L("Kalendarz"), L("5 minut przed spotkaniem wycisz powiadomienia"), "calendar"),
+        TriggerKindInfo("reminder", L("Przypomnienie"), L("Gdy ukończysz na iPhonie przypomnienie z listy Zakupy, uruchom skrót"), "checklist"),
+        TriggerKindInfo("clipboard", L("Schowek"), L("Gdy skopiujesz link na iPhonie, otwórz go na Macu"), "doc.on.clipboard"),
         TriggerKindInfo("camera", L("Kamera"), L("Gdy włączy się kamera, zapal lampkę „na antenie”"), "camera"),
         TriggerKindInfo("lid", L("Klapa"), L("Po zamknięciu klapy zapisz stan pracy"), "laptopcomputer"),
         TriggerKindInfo("lan", L("LAN"), L("Po podłączeniu kabla przełącz profil sieciowy"), "cable.connector"),

@@ -199,11 +199,17 @@ import AutoMateSources
         #expect(!problems(.hotkey(HotKey(keyCode: 40, modifiers: HotKey.shift, label: "⇧K")), [.pressed]).isEmpty)
     }
 
+    @Test func reminderNeedsAValidDayTime() {
+        #expect(problems(.reminder(ReminderSpec()), [.due, .completed]).isEmpty)
+        #expect(!problems(.reminder(ReminderSpec(dayMinutes: 1440)), [.due]).isEmpty)
+        #expect(!problems(.reminder(ReminderSpec()), [.received]).isEmpty)
+    }
+
     @Test func validTriggersRoundTripThroughTheFile() throws {
         let kinds: [TriggerKind] = [
             .wifi(networks: [NamedRef(id: "Dom", name: "Dom")]), .lan, .focus,
             .sun(SunSpec(event: .sunrise, offsetMinutes: -15)), .usb(devices: []), .volume(volumes: []),
-            .engf, .messageReceived(MessageSpec(anySender: true)), .audio(minPlaying: .seconds(3)), .camera(cameras: []), .folder(path: "/tmp/f"),
+            .engf, .messageReceived(MessageSpec(anySender: true)), .reminder(ReminderSpec()), .clipboard(ClipboardSpec()), .audio(minPlaying: .seconds(3)), .camera(cameras: []), .folder(path: "/tmp/f"),
             .hotkey(HotKey(keyCode: 0, modifiers: HotKey.command | HotKey.option, label: "⌥⌘A")),
         ]
         for kind in kinds {

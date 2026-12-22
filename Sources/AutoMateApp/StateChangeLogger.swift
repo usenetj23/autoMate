@@ -72,8 +72,8 @@ public actor StateChangeLogger {
     /// Treść, miejsce i ścieżki: tytuły okien, wydarzenia, sieć Wi-Fi (zdradza miejsce), utwór, miejsca, zmiany w folderach
     /// (ścieżki plików) i treść pilnowanych plików.
     static func isPrivate(_ key: StateKey) -> Bool {
-        key == MessagesSource.lastKey || key == SystemStateKeys.wifiSSID
-            || ["window.", "calendar.", "music.", "place.", "folder.", "filecontent."].contains { key.raw.hasPrefix($0) }
+        key == MessagesSource.lastKey || key == ClipboardSource.lastKey || key == SystemStateKeys.wifiSSID
+            || ["window.", "calendar.", "reminders.", "music.", "place.", "folder.", "filecontent."].contains { key.raw.hasPrefix($0) }
     }
 
     private func consumerFinished(_ daemon: Daemon) {

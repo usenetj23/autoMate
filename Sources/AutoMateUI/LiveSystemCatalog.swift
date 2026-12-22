@@ -47,6 +47,12 @@ public struct LiveSystemCatalog: SystemCatalog {
         return calendarProvider.events(from: from, to: to)
     }
 
+    public func reminderLists() async throws -> [NamedRef] {
+        let provider = EventKitReminderProvider()
+        try await provider.requestAccess()
+        return provider.lists().map { NamedRef(id: $0.id, name: $0.name) }
+    }
+
     public func usbDevices() async -> [NamedRef] {
         await Self.offPool { SystemUSBProvider.connected().map { NamedRef(id: $0.id, name: $0.name) } }
     }

@@ -30,8 +30,8 @@ public final class LivePermissionCatalog: PermissionCatalog, @unchecked Sendable
 
     public func status(_ permission: AppPermission) async -> PermissionStatus {
         switch permission {
-        case .calendars:
-            switch EKEventStore.authorizationStatus(for: .event) {
+        case .calendars, .reminders:
+            switch EKEventStore.authorizationStatus(for: permission == .calendars ? .event : .reminder) {
             case .fullAccess: .granted
             case .notDetermined: .notDetermined
             case .restricted: .restricted
@@ -144,6 +144,10 @@ public final class LivePermissionCatalog: PermissionCatalog, @unchecked Sendable
             let store = EKEventStore()
             lock.withLock { eventStore = store }
             _ = try? await store.requestFullAccessToEvents()
+        case .reminders:
+            let store = EKEventStore()
+            lock.withLock { eventStore = store }
+            _ = try? await store.requestFullAccessToReminders()
         case .location:
             LocationService.shared.ensureStarted()
             await settle()

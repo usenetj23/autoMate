@@ -18,6 +18,8 @@ import AutoMateCore
 
     @Test func privateStateValuesAreHidden() {
         #expect(StateChangeLogger.isPrivate("window.title") && StateChangeLogger.isPrivate("calendar.next.title"))
+        #expect(StateChangeLogger.isPrivate("reminders.t-1.due"))
+        #expect(StateChangeLogger.isPrivate("clipboard.last") && !StateChangeLogger.isPrivate("clipboard.count"))
         #expect(!StateChangeLogger.isPrivate("vpn.connected"))
     }
 }

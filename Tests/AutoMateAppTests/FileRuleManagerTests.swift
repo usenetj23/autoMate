@@ -4,6 +4,14 @@ import Testing
 
 @testable import AutoMateApp
 
+/// Ustawienia tylko w pamięci: pauza z jednego testu nie wstrzymuje równoległych i nic nie zostaje na dysku.
+private final class MemoryDefaults: UserDefaults, @unchecked Sendable {
+    private let lock = NSLock()
+    private var flags: [String: Bool] = [:]
+    override func bool(forKey key: String) -> Bool { lock.withLock { flags[key] ?? false } }
+    override func set(_ value: Bool, forKey key: String) { lock.withLock { flags[key] = value } }
+}
+
 private struct Rig {
     let dir: URL
     let store: FileRuleStore
@@ -11,6 +19,7 @@ private struct Rig {
     let watcher = FakeFolderWatcher()
     let spy = EngineSpy()
     let manager: FileRuleManager
+    let defaults = MemoryDefaults()
 
     init() throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("manager-\(UUID().uuidString)")
@@ -27,7 +36,7 @@ private struct Rig {
             identities: VolumeIdentityStore(url: dir.appendingPathComponent("ids.json")))
         self.store = store
         self.history = history
-        manager = FileRuleManager(store: store, host: host, history: history)
+        manager = FileRuleManager(store: store, host: host, history: history, defaults: defaults)
     }
 
     var inPath: String { dir.appendingPathComponent("in").path }
@@ -262,6 +271,7 @@ private struct Rig {
         await rig.manager.startHost()
         #expect(rig.watcher.watched == [rig.inPath])
         await rig.manager.setFilesPaused(true)
+        #expect(rig.defaults.bool(forKey: "filesPaused"))
         #expect(rig.manager.isFilesPaused && rig.watcher.watched.isEmpty)
         await rig.manager.setAppPaused(true)
         await rig.manager.setFilesPaused(false)                                                 // aplikacja nadal wstrzymana
@@ -269,6 +279,5 @@ private struct Rig {
         await rig.manager.setAppPaused(false)
         #expect(rig.watcher.watched == [rig.inPath])
         await rig.manager.stopHost()
-        UserDefaults.standard.removeObject(forKey: "filesPaused")
     }
 }

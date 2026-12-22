@@ -9,9 +9,9 @@
     <key>CFBundleExecutable</key><string>automate</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.10</string>
+    <key>CFBundleShortVersionString</key><string>0.1.11</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
-    <key>CFBundleVersion</key><string>0.1.10</string>
+    <key>CFBundleVersion</key><string>0.1.11</string>
     <key>LSUIElement</key><true/>
     <!-- Sparkle: aktualizacje z najnowszego wydania na GitHubie, podpisane kluczem EdDSA (lista i archiwum). Bez
          SUEnableAutomaticChecks Sparkle przy drugim uruchomieniu raz pyta, czy sprawdzać automatycznie. -->
@@ -22,6 +22,8 @@
     <key>SUAutomaticallyUpdate</key><false/>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>autoMate odczytuje wydarzenia kalendarza, żeby uruchamiać reguły w trakcie spotkań.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>autoMate odczytuje przypomnienia, żeby uruchamiać wyzwalacze, gdy nadejdzie termin albo gdy je ukończysz.</string>
     <key>NSPhotoLibraryAddUsageDescription</key><string>autoMate dodaje do Zdjęć pliki wskazane przez reguły plikowe (akcja „importuj do Zdjęć”).</string>
     <key>NSPhotoLibraryUsageDescription</key><string>autoMate wyszukuje albumy po nazwie, żeby dodać do nich pliki z reguł plikowych (akcja „importuj do Zdjęć”).</string>
     <key>NSBluetoothAlwaysUsageDescription</key><string>autoMate odczytuje, które urządzenia Bluetooth są połączone, i na żądanie wyzwalacza skanuje urządzenia w pobliżu, by uruchamiać reguły.</string>

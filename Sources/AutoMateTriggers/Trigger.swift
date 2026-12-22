@@ -21,6 +21,10 @@ public enum TriggerEvent: String, CaseIterable, Codable, Sendable, Hashable {
     case protectionOn, protectionOff, lockdownOn, lockdownOff, profileChanged, findingAdded
     /// Nadeszła wiadomość (SMS albo iMessage).
     case received
+    /// Przypomnienie: nadszedł termin albo zostało ukończone.
+    case due, completed
+    /// Nowa kopia w schowku.
+    case copied
 }
 
 /// Odwołanie do elementu z listy: VPN (id usługi), kalendarz, aplikacja (bundle id), Bluetooth (adres).
@@ -158,6 +162,30 @@ public struct MessageSpec: Hashable, Sendable {
     }
 }
 
+/// Przypomnienia: listy (`id` = identyfikator listy; puste = każda) i pora dla terminów bez godziny (minuty od północy).
+public struct ReminderSpec: Hashable, Sendable {
+    public static let defaultDayMinutes = 9 * 60
+    public var lists: [NamedRef]
+    public var dayMinutes: Int
+    public init(lists: [NamedRef] = [], dayMinutes: Int = ReminderSpec.defaultDayMinutes) {
+        self.lists = lists
+        self.dayMinutes = dayMinutes
+    }
+}
+
+/// Zmiana schowka. Bez `includeText` do akcji trafia tylko rodzaj danych, a treść nie jest czytana.
+public struct ClipboardSpec: Hashable, Sendable {
+    /// Aplikacja Hasła z macOS; inne menedżery haseł wskazuje użytkownik.
+    public static let defaultIgnoredApps = [NamedRef(id: "com.apple.Passwords", name: "Passwords")]
+    /// Aplikacje (`id` = bundle id), których kopie są pomijane.
+    public var ignoredApps: [NamedRef]
+    public var includeText: Bool
+    public init(ignoredApps: [NamedRef] = [], includeText: Bool = false) {
+        self.ignoredApps = ignoredApps
+        self.includeText = includeText
+    }
+}
+
 public enum AudioOutputKind: String, CaseIterable, Sendable { case any, bluetooth, headphones, airplay, builtin, usb }
 
 /// Wyjście audio: rodzaj połączenia albo konkretne urządzenia (`id` = UID); lista urządzeń ma pierwszeństwo.
@@ -230,11 +258,18 @@ public enum TriggerKind: Equatable, Sendable {
     case engf
     /// Wiadomość przychodząca (SMS, iMessage) z listy nadawców; szczegół zdarzenia to treść, element to nadawca.
     case messageReceived(MessageSpec)
+    /// Termin albo ukończenie przypomnienia; szczegół zdarzenia to tytuł, element to nazwa listy.
+    case reminder(ReminderSpec)
+    /// Nowa kopia w schowku; szczegół to rodzaj danych albo treść, element to aplikacja na wierzchu.
+    case clipboard(ClipboardSpec)
 
-    /// Czy szczegół zdarzenia może trafić do trwałego dziennika uruchomień. Treść wiadomości nigdy tam nie trafia.
+    /// Czy szczegół zdarzenia może trafić do trwałego dziennika uruchomień. Treść wiadomości i schowka nigdy tam nie trafia.
     public var recordsDetail: Bool {
-        if case .messageReceived = self { return false }
-        return true
+        switch self {
+        case .messageReceived: return false
+        case .clipboard(let spec): return !spec.includeText
+        default: return true
+        }
     }
 
     /// Nazwa typu w `triggers.yaml` (klucz `type:` i nazwa sekcji).
@@ -279,6 +314,8 @@ public enum TriggerKind: Equatable, Sendable {
         case .intermezzo: "intermezzo"
         case .engf: "engf"
         case .messageReceived: "messageReceived"
+        case .reminder: "reminder"
+        case .clipboard: "clipboard"
         }
     }
 
@@ -320,6 +357,8 @@ public enum TriggerKind: Equatable, Sendable {
              .vpnConnected, .vpnDisconnected]
         case .engf: [.protectionOn, .protectionOff, .lockdownOn, .lockdownOff, .profileChanged, .findingAdded]
         case .messageReceived: [.received]
+        case .reminder: [.due, .completed]
+        case .clipboard: [.copied]
         }
     }
 }

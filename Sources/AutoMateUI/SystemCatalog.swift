@@ -12,6 +12,8 @@ public protocol SystemCatalog: Sendable {
     /// Rzuca `SourceError.denied(.calendars)`, gdy brak zgody na kalendarze.
     func calendars() async throws -> [CalendarInfo]
     func events(from: Date, to: Date) async throws -> [CalendarEvent]
+    /// Listy Przypomnień. Rzuca `SourceError.denied(.reminders)`, gdy brak zgody.
+    func reminderLists() async throws -> [NamedRef]
     /// Aplikacje: `id` = bundle id.
     func applications() async -> [NamedRef]
     /// Sparowane urządzenia Bluetooth: `id` = adres.
@@ -40,6 +42,7 @@ public protocol SystemCatalog: Sendable {
 }
 
 extension SystemCatalog {
+    public func reminderLists() async throws -> [NamedRef] { [] }
     public func monitors() async -> [NamedRef] { [] }
     public func usbDevices() async -> [NamedRef] { [] }
     public func volumes() async -> [NamedRef] { [] }

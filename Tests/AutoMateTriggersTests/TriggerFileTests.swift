@@ -504,6 +504,8 @@ private let hotKey = HotKey(keyCode: 40, modifiers: HotKey.command | HotKey.cont
         make(.volume(volumes: [NamedRef(id: "~backup", name: "Nazwa zawiera „backup”")]), [.connected], name: "Dysk po nazwie"),
         make(.messageReceived(MessageSpec(senders: [NamedRef(id: "+48500100200", name: "Ania \"Dom\"")], text: TextPattern(mode: .contains, value: "pilne"))), [.received], name: "SMS od Ani"),
         make(.messageReceived(MessageSpec(anySender: true)), [.received], name: "SMS od każdego"),
+        make(.reminder(ReminderSpec(lists: [NamedRef(id: "l1", name: "Zakupy")], dayMinutes: 450)), [.due, .completed], name: "Przypomnienie"),
+        make(.clipboard(ClipboardSpec(ignoredApps: [NamedRef(id: "a.b", name: "Sejf")], includeText: true)), [.copied], name: "Schowek"),
         make(.engf, [.protectionOff, .findingAdded], name: "eNGF"),
     ]
 
@@ -552,6 +554,13 @@ private let hotKey = HotKey(keyCode: 40, modifiers: HotKey.command | HotKey.cont
         #expect(parse("messageReceived", "{any_sender: \"tak\"}", events: "received") != nil)
         #expect(parse("messageReceived", "{any_sender: true, text: {mode: contains, value: \"\"}}", events: "received") != nil)
         #expect(parse("messageReceived", "{any_sender: true, treść: x}", events: "received") != nil)
+        #expect(parse("reminder", "{}", events: "due, completed") == nil)
+        #expect(parse("reminder", "{lists: [{id: l1, name: Dom}], all_day_time: \"07:30\"}", events: "completed") == nil)
+        #expect(parse("reminder", "{all_day_time: \"25:00\"}", events: "due") != nil)
+        #expect(parse("reminder", "{list: Dom}", events: "due") != nil)
+        #expect(parse("clipboard", "{}", events: "copied") == nil)
+        #expect(parse("clipboard", "{include_text: \"tak\"}", events: "copied") != nil)
+        #expect(parse("clipboard", "{text: true}", events: "copied") != nil)
         #expect(parse("displayCount", "{minimum: 2}", events: "connected") == nil)
         #expect(parse("displayCount", "{minimum: 0}", events: "connected") != nil)
         #expect(parse("audioOutput", "{kind: headphones}", events: "connected") == nil)

@@ -35,6 +35,8 @@ extension Trigger {
         case .volume: [SystemStateKeys.volumes]
         case .engf: EngfKeys.all
         case .messageReceived: [MessagesSource.countKey, MessagesSource.lastKey]
+        case .reminder: reminderMatch.map { [$0.dueKey, $0.completedKey] } ?? []
+        case .clipboard: [ClipboardSource.countKey, ClipboardSource.lastKey]
         case .audio: [SystemStateKeys.audioPlaying, SystemStateKeys.audioRecording]
         case .camera: [SystemStateKeys.camerasRunning]
         case .folder: staticSourceName.map { [FolderKeys.last($0)] } ?? []
@@ -84,7 +86,7 @@ extension Trigger {
     /// Nazwa wyzwalacza w kluczach źródeł ze stałą listą (`sun`, `folder`, `hotkey`); `nil` dla pozostałych rodzajów.
     public var staticSourceName: String? {
         switch kind {
-        case .sun, .folder, .hotkey, .mouse, .idle, .place, .fileContent, .bleNearby: "t-" + id.uuidString.lowercased()
+        case .sun, .folder, .hotkey, .mouse, .idle, .place, .fileContent, .bleNearby, .reminder: "t-" + id.uuidString.lowercased()
         default: nil
         }
     }
@@ -101,9 +103,25 @@ extension Trigger {
         case .idle(let threshold): "idle|\(staticSourceName ?? "")|\(threshold)"
         case .bleNearby(let match): "ble|\(staticSourceName ?? "")|\(match)"
         case .fileContent(let path, let pattern): "filecontent|\(staticSourceName ?? "")|\(path)|\(pattern)"
+        // Same identyfikatory: zmiana nazwy listy nie wymaga nowego źródła.
+        case .reminder(let spec): "reminder|\(staticSourceName ?? "")|\(spec.lists.map(\.id).sorted())|\(spec.dayMinutes)"
+        // Źródło jest wspólne; zależy tylko od tego, czy ktoś chce treści.
+        case .clipboard: "clipboard|\(readsClipboardText)"
         case .place(let region): "place|\(staticSourceName ?? "")|\(region)"
         default: nil
         }
+    }
+
+    /// Czy ten wyzwalacz wymaga czytania treści schowka (wyłączony jej nie potrzebuje).
+    public var readsClipboardText: Bool {
+        guard enabled, case .clipboard(let spec) = kind else { return false }
+        return spec.includeText
+    }
+
+    /// Czego źródło przypomnień szuka dla tego wyzwalacza; `nil` dla innych rodzajów.
+    public var reminderMatch: ReminderMatch? {
+        guard case .reminder(let spec) = kind, let name = staticSourceName else { return nil }
+        return ReminderMatch(name: name, lists: Set(spec.lists.map(\.id)), dayMinutes: spec.dayMinutes)
     }
 
     /// Harmonogram skompilowany z wyzwalacza czasu (nazwa to część klucza `time.<nazwa>.count`); `nil` dla innych rodzajów.

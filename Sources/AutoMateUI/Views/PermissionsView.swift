@@ -116,6 +116,7 @@ private extension AppPermission {
     var grantTip: String {
         switch self {
         case .calendars: L("Bez tej zgody autoMate nie widzi kalendarzy ani wydarzeń. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Kalendarze (pełny dostęp).")
+        case .reminders: L("Bez tej zgody autoMate nie widzi list ani przypomnień. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Przypomnienia.")
         case .location: L("Potrzebna do odczytu nazwy sieci Wi-Fi, godzin wschodu i zachodu słońca oraz wyzwalacza „Miejsce”. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Usługi lokalizacji.")
         case .bluetooth: L("Bez niej autoMate nie widzi urządzeń Bluetooth. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Bluetooth.")
         case .accessibility: L("Pozwala odczytać tytuł okna na wierzchu. „Zezwól…” otwiera Ustawienia systemowe → Prywatność i ochrona → Dostępność: włącz tam autoMate, a jeśli go nie ma, dodaj go przyciskiem +. Gdy przełącznik jest włączony, a status to „Odmówiona”, wpis należy do innej kopii aplikacji: usuń go przyciskiem − i dodaj autoMate.app z folderu Aplikacje.")

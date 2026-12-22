@@ -39,7 +39,7 @@ struct ConfigurationTests {
     }
 
     @Test func keysOfEverySourceTheDaemonRegistersAreAccepted() throws {
-        for key in ["screen.locked", "appearance.mode", "net.internet", "intermezzo.meeting", "messages.count", "source.screen.status"] {
+        for key in ["screen.locked", "appearance.mode", "net.internet", "intermezzo.meeting", "messages.count", "clipboard.count", "source.clipboard.status", "source.screen.status"] {
             let yaml = "rules:\n  - { name: r, when: { key: \(key), is: true }, on_enter: [ { shortcut: X } ] }"
             #expect(throws: Never.self, "\(key)") { _ = try Configuration.parse(yaml: yaml) }
         }

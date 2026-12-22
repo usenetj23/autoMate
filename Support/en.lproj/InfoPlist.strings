@@ -6,3 +6,4 @@
 "NSLocationWhenInUseUsageDescription" = "autoMate uses your location to work out sunrise and sunset, to read the name of the Wi-Fi network, and for “Place” triggers (entering and leaving an area you choose).";
 "NSFocusStatusUsageDescription" = "autoMate checks whether a Focus is on to run your triggers.";
 "NSAppleEventsUsageDescription" = "autoMate runs the AppleScript scripts saved in your rules.";
+"NSRemindersFullAccessUsageDescription" = "autoMate reads your reminders to run triggers when one is due or completed.";

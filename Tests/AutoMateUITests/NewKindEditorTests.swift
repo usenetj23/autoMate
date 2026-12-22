@@ -88,12 +88,47 @@ import Testing
             "engf": ["shortcuts"],
             "camera": ["shortcuts", "cameras"], "sun": ["shortcuts", "coordinate"], "lan": ["shortcuts"],
             "focus": ["shortcuts"], "audio": ["shortcuts"], "folder": ["shortcuts"], "hotkey": ["shortcuts"], "messageReceived": ["shortcuts"],
+            "reminder": ["shortcuts", "reminders"], "clipboard": ["shortcuts", "apps"],
         ]
         for (id, calls) in expected {
             let catalog = FakeCatalog()
             await editor(id, catalog: catalog).load()
             #expect(catalog.log.calls == calls, "\(id)")
         }
+    }
+
+    @Test func reminderListsCanBeChosenAndTheDayTimeIsKept() async {
+        var catalog = FakeCatalog()
+        catalog.reminderResult = .success([NamedRef(id: "l1", name: "Zakupy")])
+        let model = editor("reminder", catalog: catalog)
+        await model.load()
+        #expect(model.deniedPermission == nil && model.validationErrors.isEmpty)       // bez zaznaczenia: dowolna lista
+        model.reminderDayTime = Calendar.current.date(bySettingHour: 7, minute: 30, second: 0, of: model.currentDate)!
+        model.toggleChoice(NamedRef(id: "l1", name: "Zakupy"))
+        #expect(model.draft.kind == .reminder(ReminderSpec(lists: [NamedRef(id: "l1", name: "Zakupy")], dayMinutes: 450)))
+        #expect(model.sampleItem == "Zakupy")
+    }
+
+    @Test func clipboardDraftIsPrivateByDefault() async {
+        var catalog = FakeCatalog()
+        catalog.apps = [NamedRef(id: "x.vault", name: "Vault")]
+        let model = editor("clipboard", catalog: catalog)
+        await model.load()
+        #expect(model.validationErrors.isEmpty && !model.clipboardIncludesText && model.sampleDetail == "text")
+        #expect(model.draft.kind == .clipboard(ClipboardSpec(ignoredApps: ClipboardSpec.defaultIgnoredApps)))
+        model.toggleIgnoredApp(NamedRef(id: "x.vault", name: "Vault"))
+        model.clipboardIncludesText = true
+        guard case .clipboard(let spec) = model.draft.kind else { Issue.record("zły rodzaj"); return }
+        #expect(spec.includeText && Set(spec.ignoredApps.map(\.id)) == ["com.apple.Passwords", "x.vault"])
+        #expect(model.ignoredAppRows(query: "Vault").first?.isSelected == true)
+    }
+
+    @Test func deniedRemindersShowThePermissionNotice() async {
+        var catalog = FakeCatalog()
+        catalog.reminderResult = .failure(SourceError.denied(.reminders))
+        let model = editor("reminder", catalog: catalog)
+        await model.load()
+        #expect(model.deniedPermission == .reminders && !model.calendarsDenied)
     }
 
     @Test func choiceRowsMixSystemItemsAndOfflineSelection() async {

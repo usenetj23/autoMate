@@ -40,6 +40,8 @@ extension Trigger {
         case "volume": kind = .volume(volumes: [])
         case "engf": kind = .engf
         case "messageReceived": kind = .messageReceived(MessageSpec())
+        case "reminder": kind = .reminder(ReminderSpec())
+        case "clipboard": kind = .clipboard(ClipboardSpec(ignoredApps: ClipboardSpec.defaultIgnoredApps))
         case "camera": kind = .camera(cameras: [])
         case "audio":
             kind = .audio(minPlaying: .seconds(5))
@@ -94,6 +96,9 @@ extension TriggerKind {
         case .volume: L("nazwa wolumenu")
         case .engf: L("nazwa profilu (przy zmianie profilu)")
         case .messageReceived: L("treść wiadomości (nadawca jest dostępny jako {item})")
+        case .reminder: L("tytuł przypomnienia (lista jest dostępna jako {item})")
+        case .clipboard(let spec): spec.includeText
+            ? L("skopiowana treść (aplikacja jest dostępna jako {item})") : L("rodzaj danych (aplikacja jest dostępna jako {item})")
         case .camera: L("nazwa kamery")
         case .folder: L("pełna ścieżka pliku")
         case .music: L("tytuł i wykonawca utworu")
@@ -138,6 +143,8 @@ extension TriggerKind {
         case .sun: L("Uruchamia skrót o wschodzie albo zachodzie słońca, z przesunięciem. Wymaga zgody na lokalizację.")
         case .usb: L("Uruchamia skrót po podłączeniu lub odłączeniu urządzenia USB. Bez zaznaczenia: dowolne (huby i urządzenia wbudowane są pomijane).")
         case .messageReceived: L("Uruchamia skrót, gdy nadejdzie SMS lub iMessage od wskazanych nadawców. Do skrótu trafia treść wiadomości, a nadawca jest dostępny jako {item}. Wymaga Pełnego dostępu do dysku (autoMate czyta lokalną bazę Wiadomości). Treść nie jest zapisywana w historii uruchomień ani w logach.")
+        case .reminder: L("Uruchamia skrót, gdy nadejdzie termin przypomnienia albo gdy zostanie ukończone, także na iPhonie (po synchronizacji iCloud). Do skrótu trafia tytuł, a nazwa listy jest dostępna jako {item}. Uśpiony Mac reaguje po wybudzeniu.")
+        case .clipboard: L("Uruchamia skrót po skopiowaniu czegoś, także na iPhonie (wspólny schowek). Seria szybkich kopii to jedno uruchomienie. Kopie zrobione w trakcie akcji i do 3 sekund po niej są pomijane, żeby skrót zmieniający schowek nie uruchamiał sam siebie. Zmiana jest sprawdzana co sekundę, tylko gdy istnieje taki wyzwalacz.")
         case .engf: L("Uruchamia skrót, gdy w zaporze eNGF włączy się lub wyłączy ochrona albo blokada ruchu (Lockdown), zmieni się profil lub pojawi się nowe ustalenie. Wymaga w eNGF: Ustawienia, Data, dostęp dla engfctl. Stan jest czytany co 10 sekund, tylko gdy istnieje taki wyzwalacz.")
         case .volume: L("Uruchamia skrót po zamontowaniu lub odłączeniu dysku zewnętrznego albo wolumenu sieciowego. Bez zaznaczenia: dowolny.")
         case .audio: L("Uruchamia skrót, gdy zacznie lub przestanie grać dźwięk albo gdy ktoś zacznie lub skończy nagrywać mikrofonem.")
@@ -195,6 +202,9 @@ extension TriggerEvent {
         case .focusOn: L("Skupienie włączone")
         case .focusOff: L("Skupienie wyłączone")
         case .received: L("Wiadomość odebrana")
+        case .due: L("Nadszedł termin")
+        case .completed: L("Ukończone")
+        case .copied: L("Skopiowano")
         case .on: L("Włączona")
         case .off: L("Wyłączona")
         case .added: L("Dodano plik")
@@ -295,6 +305,7 @@ extension Permission {
         let anchor: String
         switch self {
         case .calendars: anchor = "Privacy_Calendars"
+        case .reminders: anchor = "Privacy_Reminders"
         case .accessibility: anchor = "Privacy_Accessibility"
         case .bluetooth: anchor = "Privacy_Bluetooth"
         case .location: anchor = "Privacy_LocationServices"
@@ -307,6 +318,7 @@ extension Permission {
     public var deniedMessage: String {
         switch self {
         case .calendars: L("autoMate nie ma zgody na odczyt kalendarzy, więc lista i podgląd są puste, a wyzwalacz nie zadziała.")
+        case .reminders: L("autoMate nie ma zgody na Przypomnienia, więc lista jest pusta, a wyzwalacz nie zadziała.")
         case .accessibility: L("autoMate nie ma zgody na Dostępność, więc nie odczyta tytułów okien i wyzwalacz nie zadziała.")
         case .bluetooth: L("autoMate nie ma zgody na Bluetooth, więc nie zobaczy połączeń urządzeń i wyzwalacz nie zadziała.")
         case .location: L("autoMate nie ma zgody na lokalizację, więc nie pozna nazwy sieci Wi-Fi ani godzin wschodu i zachodu słońca.")

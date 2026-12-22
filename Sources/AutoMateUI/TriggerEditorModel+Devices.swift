@@ -13,6 +13,7 @@ extension TriggerEditorModel {
         case .wifi(let items), .usb(let items), .volume(let items), .camera(let items): items
         case .audioOutput(let spec): spec.devices
         case .messageReceived(let spec): spec.senders
+        case .reminder(let spec): spec.lists
         default: []
         }
     }
@@ -23,6 +24,7 @@ extension TriggerEditorModel {
         case .usb: draft.kind = .usb(devices: items)
         case .volume: draft.kind = .volume(volumes: items)
         case .messageReceived(let spec): draft.kind = .messageReceived(MessageSpec(senders: items, anySender: spec.anySender, text: spec.text))
+        case .reminder(let spec): draft.kind = .reminder(ReminderSpec(lists: items, dayMinutes: spec.dayMinutes))
         case .camera: draft.kind = .camera(cameras: items)
         case .audioOutput(let spec): draft.kind = .audioOutput(AudioOutputSpec(kind: spec.kind, devices: items))
         default: break

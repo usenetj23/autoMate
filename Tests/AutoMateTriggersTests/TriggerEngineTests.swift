@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import AutoMateCore
 import AutoMateRules
+import AutoMateSources
 @testable import AutoMateTriggers
 
 @Suite("TriggerEngine", .timeLimit(.minutes(1)))
@@ -385,6 +386,49 @@ struct TriggerEngineTests {
         let run = await runLog.last(for: t.id)
         #expect(run?.event == .received && run?.outcome == .ok)
         #expect(run?.detail == nil)                                    // treść wiadomości nie trafia do trwałego dziennika
+        await engine.stop()
+    }
+
+    private func copy(_ count: Int) async {
+        await store.apply(StateUpdate(set: [
+            ClipboardSource.countKey: .int(count), ClipboardSource.lastKey: .string(ClipboardCopy(kind: .text).encoded),
+        ]), source: "test")
+    }
+
+    @Test func aCopyFiresEveryClipboardTriggerButTheirOwnCopiesDoNotLoop() async {
+        func clip(_ name: String) -> Trigger {
+            Trigger(name: name, kind: .clipboard(ClipboardSpec()), events: [.copied], includeDetail: true,
+                    defaultAction: TriggerAction(shortcut: ShortcutRef(name: "S")))
+        }
+        await copy(0)
+        let engine = await makeEngine([clip("A"), clip("B")])
+        await engine.start()
+        await copy(1)
+        await settle(1, engine)
+        #expect(Set(visible) == ["A>sc:S:copied\ntext", "B>sc:S:copied\ntext"])
+
+        await copy(2)                                     // skrót sam zmienił schowek
+        await settle(2, engine)
+        #expect(visible.count == 2)
+
+        time.current = time.current.addingTimeInterval(TriggerEngine.clipboardQuietPeriod)
+        await copy(3)
+        await settle(3, engine)
+        #expect(visible.count == 4)
+        await engine.stop()
+    }
+
+    @Test func aReminderPassesItsTitleAndListToTheAction() async throws {
+        let t = Trigger(
+            name: "P", kind: .reminder(ReminderSpec()), events: [.completed],
+            defaultAction: TriggerAction(notify: NotifyTemplate(title: "{item}", body: "{detail}")))
+        let match = try #require(t.reminderMatch)
+        await set(match.completedKey, .set([]))
+        let engine = await makeEngine([t])
+        await engine.start()
+        await set(match.completedKey, .set([ReminderElement(key: "1@5", list: "Zakupy", title: "Mleko").encoded]))
+        await settle(1, engine)
+        #expect(visible == ["P>notify:Zakupy|Mleko"])
         await engine.stop()
     }
 

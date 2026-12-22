@@ -51,14 +51,18 @@ public final class FileRuleManager: @unchecked Sendable {
     private let lock = NSLock()
     private let saves = AsyncMutex()
     private var folders: [WatchedFolder] = []
-    private var _userPaused = UserDefaults.standard.bool(forKey: "filesPaused")
+    private let defaults: UserDefaults
+    private var _userPaused: Bool
     private var _appPaused = false
 
-    public init(store: FileRuleStore, host: FileRuleHost, history: FileHistoryStore, operations: any FileOperating = LiveFileOperations()) {
+    public init(store: FileRuleStore, host: FileRuleHost, history: FileHistoryStore, operations: any FileOperating = LiveFileOperations(),
+                defaults: UserDefaults = .standard) {
         self.store = store
         self.host = host
         self.history = history
         self.operations = operations
+        self.defaults = defaults
+        _userPaused = defaults.bool(forKey: Self.pausedKey)
     }
 
     // MARK: - Reguły
@@ -131,7 +135,7 @@ public final class FileRuleManager: @unchecked Sendable {
 
     public func setFilesPaused(_ paused: Bool) async {
         userPaused = paused
-        UserDefaults.standard.set(paused, forKey: Self.pausedKey)
+        defaults.set(paused, forKey: Self.pausedKey)
         await host.setPaused(paused || appPaused)
     }
 

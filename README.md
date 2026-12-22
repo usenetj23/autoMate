@@ -40,7 +40,7 @@ Choose what to react to and what to do. The shortcut receives the name of the ev
 
 | | |
 |---|---|
-| **Work** | calendar events, apps, window titles, keyboard shortcuts, mouse buttons, Focus |
+| **Work** | calendar events, reminders and the clipboard (both in the 0.1.11 test release), apps, window titles, keyboard shortcuts, mouse buttons, Focus |
 | **Network** | VPN, Wi-Fi, LAN, internet connection |
 | **Devices** | Bluetooth, Bluetooth in range, USB, disks, displays, audio output |
 | **This Mac** | power and battery, sleep, screen lock, login, user switching, Spaces and screens, lid, appearance, load, free memory and disk |
@@ -101,7 +101,7 @@ Triggers, rules and history stay on your Mac. autoMate connects to the internet 
 - **Sync** (off by default): copies the settings to a cloud folder you choose.
 - **Updates**: Sparkle downloads the list of the newest release from GitHub, and the new version only when you update (it asks once whether to check; you can turn it off).
 
-The text of messages is not kept in the history or the logs.
+The text of messages and of the clipboard is not kept in the history or the logs. The Clipboard trigger reads what you copied only if you turn that on, and ignores copies a password manager marks as confidential. Not every program marks them, so select yours in the trigger too.
 
 ## Build
 

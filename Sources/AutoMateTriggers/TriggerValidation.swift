@@ -62,6 +62,8 @@ public enum TriggerValidation {
                 if text.value.isEmpty { out.append(L("Podaj wzorzec treści wiadomości albo go usuń.")) }
                 else if let problem = patternProblem(text, label: L("treści wiadomości")) { out.append(problem) }
             }
+        case .reminder(let spec):
+            if !(0..<1440).contains(spec.dayMinutes) { out.append(L("Niepoprawna pora dla przypomnień bez godziny.")) }
         case .sun(let spec):
             if abs(spec.offsetMinutes) > 720 { out.append(L("Przesunięcie względem słońca nie może przekraczać 12 godzin.")) }
         case .audio(let minPlaying):
@@ -69,7 +71,7 @@ public enum TriggerValidation {
             if minPlaying > .seconds(3600) { out.append(L("Minimalny czas odtwarzania nie może przekraczać godziny.")) }
         case .folder(let path):
             if !path.hasPrefix("/") { out.append(L("Wybierz folder (ścieżka bezwzględna).")) }
-        case .activity, .capture, .network, .audioOutput, .intermezzo:
+        case .activity, .capture, .network, .audioOutput, .intermezzo, .clipboard:
             break
         case .music(let spec):
             if spec.pattern.value.isEmpty {

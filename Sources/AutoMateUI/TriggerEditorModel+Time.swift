@@ -45,6 +45,18 @@ extension TriggerEditorModel {
         }
     }
 
+    /// Pora, o której odpala przypomnienie z samą datą.
+    public var reminderDayTime: Date {
+        get {
+            guard case .reminder(let spec) = draft.kind else { return currentDate }
+            return Self.date(minutes: spec.dayMinutes, now: currentDate)
+        }
+        set {
+            guard case .reminder(let spec) = draft.kind else { return }
+            draft.kind = .reminder(ReminderSpec(lists: spec.lists, dayMinutes: Self.minutes(of: newValue)))
+        }
+    }
+
     public func isWeekdaySelected(_ day: Int) -> Bool { timeSchedule?.weekdays.contains(day) ?? false }
 
     public func toggleWeekday(_ day: Int) {

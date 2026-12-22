@@ -51,14 +51,14 @@ public struct Configuration: Sendable {
     static func knownKeys(matchers: [CalendarMatcher]) -> Set<StateKey> {
         VPNSource.knownKeys.union(PowerSource.knownKeys).union(AppSource.knownKeys).union(BluetoothSource.knownKeys).union(WindowSource.knownKeys)
             .union(CalendarEvaluator.allKeys(matchers: matchers)).union(SystemStateKeys.all).union(EngfKeys.all).union(IntermezzoKeys.all)
-            .union([MessagesSource.countKey, MessagesSource.lastKey, SystemResourceProvider.memoryKey, SystemResourceProvider.diskKey])
+            .union([MessagesSource.countKey, MessagesSource.lastKey, ClipboardSource.countKey, ClipboardSource.lastKey, SystemResourceProvider.memoryKey, SystemResourceProvider.diskKey])
     }
 
     /// Identyfikatory źródeł rejestrowanych przez `Daemon.production` (do kluczy `source.<id>.status`).
     static let sourceIDs: Set<String> = [
         "vpn", "calendar", "power", "app", "bluetooth", "window", "screen", "appearance", "lid", "monitor", "sleep", "session",
         "wifi", "lan", "focus", "usb", "volume", "camera", "audio", "music", "activity", "net", "system", "resource", "intermezzo", "engf",
-        "messages",
+        "messages", "clipboard",
     ]
 
     /// Klucze źródeł z listy lub status zarejestrowanego źródła (`source.<id>.status`).

@@ -34,6 +34,8 @@ import Testing
 
     @Test func messageDetailIsNeverPersistedInTheRunLog() {
         #expect(!TriggerKind.messageReceived(MessageSpec(anySender: true)).recordsDetail)
+        #expect(!TriggerKind.clipboard(ClipboardSpec(includeText: true)).recordsDetail)
+        #expect(TriggerKind.clipboard(ClipboardSpec()).recordsDetail)
         #expect(TriggerKind.window(app: nil, title: TextPattern(mode: .contains, value: "x")).recordsDetail)
         #expect(TriggerKind.vpn(services: []).recordsDetail)
     }

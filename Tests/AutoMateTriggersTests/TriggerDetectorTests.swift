@@ -415,6 +415,52 @@ private func set(_ items: String...) -> StateValue { .set(Set(items)) }
         #expect(fires(t, ["engf.active": .bool(true), "engf.running": .bool(true)], ["engf.running": .bool(false)]).isEmpty)
     }
 
+    @Test func clipboardHidesTheTextUnlessAskedAndSkipsIgnoredApps() {
+        let copy = ClipboardCopy(kind: .link, appID: "x.vault", appName: "Vault", text: "https://a.pl").encoded
+        let old: Snapshot = [ClipboardSource.countKey: .int(1)]
+        let new: Snapshot = [ClipboardSource.countKey: .int(2), ClipboardSource.lastKey: .string(copy)]
+        func clip(_ spec: ClipboardSpec) -> Trigger { trigger(.clipboard(spec), [.copied]) }
+        #expect(fires(clip(ClipboardSpec()), old, new) == ["copied:clipboard:link"])
+        #expect(fires(clip(ClipboardSpec(includeText: true)), old, new) == ["copied:clipboard:https://a.pl"])
+        #expect(TriggerDetector.fires(for: clip(ClipboardSpec()), old: old, new: new).first?.itemLabel == "Vault")
+        #expect(fires(clip(ClipboardSpec(ignoredApps: [NamedRef(id: "x.vault", name: "V")])), old, new).isEmpty)
+        #expect(fires(clip(ClipboardSpec()), [:], new).isEmpty)
+        #expect(fires(clip(ClipboardSpec()), new, old).isEmpty)
+    }
+
+    @Test func onlyAnEnabledTriggerMakesTheSourceReadText() {
+        var t = trigger(.clipboard(ClipboardSpec(includeText: true)), [.copied])
+        let enabled = t.staticSourceSignature
+        #expect(t.readsClipboardText)
+        t.enabled = false
+        #expect(!t.readsClipboardText && t.staticSourceSignature != enabled)
+    }
+
+    @Test func reminderFiresPerNewElementAndNotWhenTheSourceStarts() throws {
+        let t = trigger(.reminder(ReminderSpec()), [.due, .completed])
+        let match = try #require(t.reminderMatch)
+        let a = ReminderElement(key: "1@5", list: "Zakupy", title: "Mleko").encoded
+        let b = ReminderElement(key: "2@6", list: "Dom", title: "Kwiaty").encoded
+        let old: Snapshot = [match.dueKey: .set([a]), match.completedKey: .set([])]
+        let new: Snapshot = [match.dueKey: .set([a, b]), match.completedKey: .set([a])]
+        #expect(Set(fires(t, old, new)) == ["due:2@6:Kwiaty", "completed:1@5:Mleko"])
+        #expect(TriggerDetector.fires(for: t, old: old, new: new).first { $0.event == .due }?.itemLabel == "Dom")
+        #expect(fires(t, [:], new).isEmpty)
+        #expect(fires(t, new, old).isEmpty)
+        #expect(t.demandedKeys == [match.dueKey, match.completedKey] && t.sourceIDs == ["reminders"])
+    }
+
+    @Test func reminderListNameIsNotPartOfTheSourceSignature() {
+        func signature(_ name: String, _ minutes: Int) -> String? {
+            var t = trigger(.reminder(ReminderSpec()), [.due])
+            t.id = UUID(uuidString: "5F2C0000-0000-0000-0000-000000000001")!
+            t.kind = .reminder(ReminderSpec(lists: [NamedRef(id: "l1", name: name)], dayMinutes: minutes))
+            return t.staticSourceSignature
+        }
+        #expect(signature("A", 540) == signature("B", 540))
+        #expect(signature("A", 540) != signature("A", 541))
+    }
+
     @Test func messageReceivedFiresOnTheCounterRiseForMatchingSenders() {
         let old: Snapshot = ["messages.count": .int(0)]
         let new: Snapshot = ["messages.count": .int(1), "messages.last": .string("+48500100200\tCześć, dzwonię")]

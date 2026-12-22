@@ -248,6 +248,8 @@ extension TriggerEditorModel {
         case .volume(let volumes): volumes.first?.name ?? L("Dysk zewnętrzny")
         case .engf: L("Praca")
         case .messageReceived: L("Będę za 10 minut")
+        case .reminder: L("Kupić mleko")
+        case .clipboard(let spec): spec.includeText ? "https://example.com" : "text"
         case .camera(let cameras): cameras.first?.name ?? L("Kamera")
         case .folder(let path): path.isEmpty ? L("/Użytkownicy/ty/Folder/plik.txt") : path + L("/plik.txt")
         case .music(let spec): spec.field == .title ? L("Przykładowy utwór — Wykonawca") : L("Przykładowy utwór")
@@ -272,8 +274,10 @@ extension TriggerEditorModel {
         )
     }
 
-    /// Przykładowy „element” zdarzenia (token `{item}`): dla wiadomości nadawca.
+    /// Przykładowy „element” zdarzenia (token `{item}`): dla wiadomości nadawca, dla przypomnienia lista.
     var sampleItem: String? {
+        if case .clipboard = draft.kind { return "Safari" }
+        if case .reminder(let spec) = draft.kind { return spec.lists.first?.name ?? L("Zakupy") }
         guard case .messageReceived(let spec) = draft.kind else { return nil }
         return spec.senders.first?.name ?? "+48 500 100 200"
     }
@@ -310,6 +314,30 @@ extension TriggerEditorModel {
     public func toggleApp(_ ref: NamedRef) {
         guard case .app(let selected, let delay) = draft.kind else { return }
         draft.kind = .app(apps: Self.toggled(selected, ref) { $0.id == ref.id }, delay: delay)
+    }
+
+    // MARK: - Schowek
+
+    private var clipboardSpec: ClipboardSpec {
+        get {
+            guard case .clipboard(let spec) = draft.kind else { return ClipboardSpec() }
+            return spec
+        }
+        set { if case .clipboard = draft.kind { draft.kind = .clipboard(newValue) } }
+    }
+
+    public var clipboardIncludesText: Bool {
+        get { clipboardSpec.includeText }
+        set { clipboardSpec.includeText = newValue }
+    }
+
+    /// Niezainstalowana aplikacja z listy pomijanych to nie błąd, więc wiersz nie jest oznaczony jako brakujący.
+    public func ignoredAppRows(query: String) -> [ChoiceRow] {
+        Self.rows(known: apps, selected: clipboardSpec.ignoredApps, query: query)
+    }
+
+    public func toggleIgnoredApp(_ ref: NamedRef) {
+        clipboardSpec.ignoredApps = Self.toggled(clipboardSpec.ignoredApps, ref) { $0.id == ref.id }
     }
 
     public var deviceRows: [ChoiceRow] {

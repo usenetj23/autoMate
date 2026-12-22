@@ -127,10 +127,10 @@ import Testing
         #expect(model.lastRun(for: item.id) == nil)
     }
 
-    @Test func kindInfoHas39TypesAllAvailable() {
+    @Test func kindInfoHas41TypesAllAvailable() {
         let all = TriggerKindInfo.all
-        #expect(all.count == 39)
-        #expect(Set(all.map(\.id)).count == 39)
+        #expect(all.count == 41)
+        #expect(Set(all.map(\.id)).count == 41)
         let unavailable = all.filter { !$0.isAvailable }
         #expect(unavailable.isEmpty)
         for info in all {

@@ -22,6 +22,7 @@ struct FakeCatalog: SystemCatalog {
     var vpnFailure: (any Error)?
     var calendarList: Result<[CalendarInfo], any Error> = .success([])
     var eventList: Result<[CalendarEvent], any Error> = .success([])
+    var reminderResult: Result<[NamedRef], any Error> = .success([])
     var apps: [NamedRef] = []
     var devices: [NamedRef] = []
     var monitorList: [NamedRef] = []
@@ -44,6 +45,7 @@ struct FakeCatalog: SystemCatalog {
     }
     func calendars() async throws -> [CalendarInfo] { log.add("calendars"); return try calendarList.get() }
     func events(from: Date, to: Date) async throws -> [CalendarEvent] { log.add("events"); return try eventList.get() }
+    func reminderLists() async throws -> [NamedRef] { log.add("reminders"); return try reminderResult.get() }
     func applications() async -> [NamedRef] { log.add("apps"); return apps }
     func bluetoothDevices() async -> [NamedRef] { log.add("devices"); return devices }
     func monitors() async -> [NamedRef] { log.add("monitors"); return monitorList }

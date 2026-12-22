@@ -122,6 +122,8 @@ struct TriggerEditorView: View {
         case .usb: USBEditorSection(editor: editor)
         case .volume: VolumeEditorSection(editor: editor)
         case .messageReceived: MessageEditorSection(editor: editor)
+        case .reminder: ReminderEditorSection(editor: editor)
+        case .clipboard: ClipboardEditorSection(editor: editor)
         case .audio: AudioEditorSection(editor: editor)
         case .camera: CameraEditorSection(editor: editor)
         case .folder: FolderEditorSection(editor: editor)

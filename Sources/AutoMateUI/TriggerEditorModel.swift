@@ -111,7 +111,7 @@ public final class TriggerEditorModel {
         case .calendar:
             accept(await Self.capture { try await catalog.calendars() }, .calendars) { self.calendars = $0 }
             await refreshPreview()
-        case .app:
+        case .app, .clipboard:
             apps = await catalog.applications()
             loaded.insert(.apps)
         case .window:
@@ -135,6 +135,14 @@ public final class TriggerEditorModel {
         case .volume:
             choices = await catalog.volumes()
             loaded.insert(.choices)
+        case .reminder:
+            let result = await Self.capture { try await catalog.reminderLists() }
+            accept(result, .choices) { self.choices = $0 }
+            if case .failure(let error) = result, (error as? SourceError) == .denied(.reminders) {
+                deniedPermission = .reminders
+            } else {
+                deniedPermission = nil
+            }
         case .camera:
             choices = await catalog.cameras()
             loaded.insert(.choices)
@@ -227,6 +235,7 @@ public final class TriggerEditorModel {
 
     private static func message(for error: Error) -> String {
         if (error as? SourceError) == .denied(.calendars) { return L("Brak zgody na dostęp do kalendarzy.") }
+        if (error as? SourceError) == .denied(.reminders) { return L("Brak zgody na dostęp do Przypomnień.") }
         return userMessage(error, prefix: L("Nie udało się wczytać listy"))
     }
 

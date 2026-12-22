@@ -8,8 +8,11 @@ public struct TriggerFire: Sendable, Equatable {
     public let event: TriggerEvent
     public let itemID: String
     public let detail: String?
+    /// Tekst tokenu `{item}`, gdy `itemID` to techniczny identyfikator (np. przypomnienia); `nil` = `itemID`.
+    public let itemLabel: String?
 
-    public init(triggerID: UUID, event: TriggerEvent, itemID: String, detail: String?) {
+    public init(triggerID: UUID, event: TriggerEvent, itemID: String, detail: String?, itemLabel: String? = nil) {
+        self.itemLabel = itemLabel
         self.triggerID = triggerID
         self.event = event
         self.itemID = itemID
@@ -103,6 +106,16 @@ public enum TriggerDetector {
                 if spec.matches(sender: message.sender, text: message.text) {
                     entries.append(Candidate(.received, message.sender, message.text))
                 }
+            }
+        case .reminder:
+            guard let match = trigger.reminderMatch else { break }
+            entries += reminders(old, new, match.dueKey, .due) + reminders(old, new, match.completedKey, .completed)
+        case .clipboard(let spec):
+            if let before = int(old[ClipboardSource.countKey]), let after = int(new[ClipboardSource.countKey]), after > before,
+               let copy = string(new[ClipboardSource.lastKey]).flatMap(ClipboardCopy.decode),
+               !spec.ignoredApps.contains(where: { $0.id == copy.appID }) {
+                let text = spec.includeText ? copy.text : nil
+                entries.append(Candidate(.copied, "clipboard", text ?? copy.kind.rawValue, label: copy.appName))
             }
         case .volume(let volumes):
             deviceSet(old, new, SystemStateKeys.volumes, Set(volumes.map(\.id)), .connected, .disconnected, &exits, &entries)
@@ -215,7 +228,7 @@ public enum TriggerDetector {
         }
         return (exits + entries)
             .filter { trigger.events.contains($0.event) }
-            .map { TriggerFire(triggerID: trigger.id, event: $0.event, itemID: $0.itemID, detail: $0.detail) }
+            .map { TriggerFire(triggerID: trigger.id, event: $0.event, itemID: $0.itemID, detail: $0.detail, itemLabel: $0.label) }
     }
 
     /// Najwięcej plików jednego rodzaju zmiany, które odpalają osobno; większa partia (rozpakowane archiwum, synchronizacja) daje
@@ -239,8 +252,9 @@ public enum TriggerDetector {
     // MARK: - Pomocnicze
 
     private struct Candidate {
-        let event: TriggerEvent, itemID: String, detail: String?
-        init(_ event: TriggerEvent, _ itemID: String, _ detail: String?) {
+        let event: TriggerEvent, itemID: String, detail: String?, label: String?
+        init(_ event: TriggerEvent, _ itemID: String, _ detail: String?, label: String? = nil) {
+            self.label = label
             self.event = event
             self.itemID = itemID
             self.detail = detail
@@ -252,6 +266,10 @@ public enum TriggerDetector {
     private static func added(_ old: StateValue?, _ new: StateValue?) -> [String] {
         guard case .set(let after)? = new, case .set(let before)? = old else { return [] }
         return after.subtracting(before).sorted()
+    }
+
+    private static func reminders(_ old: Snapshot, _ new: Snapshot, _ key: StateKey, _ event: TriggerEvent) -> [Candidate] {
+        added(old[key], new[key]).compactMap(ReminderElement.decode).map { Candidate(event, $0.key, $0.title, label: $0.list) }
     }
 
     /// Dodaje kandydatów dla elementów dodanych między `from` a `to`, ograniczonych do `selected`

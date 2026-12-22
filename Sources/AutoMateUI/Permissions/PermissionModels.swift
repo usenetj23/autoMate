@@ -3,7 +3,7 @@ import Foundation
 
 /// Zgoda systemowa, z której korzysta autoMate (lista w zakładce „Uprawnienia”).
 public enum AppPermission: String, CaseIterable, Sendable, Identifiable {
-    case calendars, location, bluetooth, accessibility, focus, notifications, fullDiskAccess, automation
+    case calendars, reminders, location, bluetooth, accessibility, focus, notifications, fullDiskAccess, automation
     case automationFinder, automationTV, automationMusic
 
     public var id: String { rawValue }
@@ -11,6 +11,7 @@ public enum AppPermission: String, CaseIterable, Sendable, Identifiable {
     public var title: String {
         switch self {
         case .calendars: L("Kalendarze")
+        case .reminders: L("Przypomnienia")
         case .location: L("Lokalizacja")
         case .bluetooth: "Bluetooth"
         case .accessibility: L("Dostępność")
@@ -28,6 +29,7 @@ public enum AppPermission: String, CaseIterable, Sendable, Identifiable {
     public var purpose: String {
         switch self {
         case .calendars: L("Wyzwalacz „Kalendarz”: lista kalendarzy, wydarzenia i ich początek lub koniec.")
+        case .reminders: L("Wyzwalacz „Przypomnienie”: listy, terminy i ukończenia.")
         case .location: L("Nazwa sieci Wi-Fi, wschód i zachód słońca oraz wyzwalacz „Miejsce”.")
         case .bluetooth: L("Wyzwalacze „Bluetooth” i „Bluetooth w zasięgu” oraz lista urządzeń.")
         case .accessibility: L("Wyzwalacz „Okno”: tytuł okna na wierzchu.")
@@ -58,6 +60,7 @@ public enum AppPermission: String, CaseIterable, Sendable, Identifiable {
     public var tccService: String? {
         switch self {
         case .calendars: "Calendar"
+        case .reminders: "Reminders"
         case .accessibility: "Accessibility"
         case .bluetooth: "BluetoothAlways"
         case .focus: "FocusStatus"
@@ -73,6 +76,7 @@ public enum AppPermission: String, CaseIterable, Sendable, Identifiable {
         let anchor: String
         switch self {
         case .calendars: anchor = "Privacy_Calendars"
+        case .reminders: anchor = "Privacy_Reminders"
         case .location: anchor = "Privacy_LocationServices"
         case .bluetooth: anchor = "Privacy_Bluetooth"
         case .accessibility: anchor = "Privacy_Accessibility"

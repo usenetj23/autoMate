@@ -170,7 +170,7 @@ private enum TriggerParsing {
         "vpn", "calendar", "app", "power", "bluetooth", "window",
         "sleepWake", "screenLock", "session", "lid", "appearance", "monitor", "time",
         "wifi", "lan", "focus", "sun", "usb", "volume", "audio", "camera", "folder", "hotkey",
-        "music", "activity", "mouse", "capture", "network", "idle", "displayCount", "audioOutput", "pressure", "resource", "place", "fileContent", "bleNearby", "intermezzo", "engf", "messageReceived",
+        "music", "activity", "mouse", "capture", "network", "idle", "displayCount", "audioOutput", "pressure", "resource", "place", "fileContent", "bleNearby", "intermezzo", "engf", "messageReceived", "reminder", "clipboard",
     ]
     /// Rodzaje bez parametrów: sekcja może być pusta albo pominięta.
     static let parameterless: Set<String> = ["power", "sleepWake", "screenLock", "session", "lid", "appearance", "lan", "focus", "activity", "intermezzo", "engf"]
@@ -270,6 +270,17 @@ private enum TriggerParsing {
             let text = try map["text"].map { try pattern($0, "\(path).text") }
             if let text, text.value.isEmpty { throw fail("\(path).text.value", L("wzorzec nie może być pusty")) }
             return .messageReceived(MessageSpec(senders: senders, anySender: anySender, text: text))
+        case "reminder":
+            try requireKeys(map, allowed: ["lists", "all_day_time"], path: path)
+            return .reminder(ReminderSpec(
+                lists: map["lists"] == nil ? [] : try refs(map["lists"], "\(path).lists"),
+                dayMinutes: map["all_day_time"] == nil
+                    ? ReminderSpec.defaultDayMinutes : try clock(map["all_day_time"], "\(path).all_day_time")))
+        case "clipboard":
+            try requireKeys(map, allowed: ["ignored_apps", "include_text"], path: path)
+            return .clipboard(ClipboardSpec(
+                ignoredApps: map["ignored_apps"] == nil ? [] : try refs(map["ignored_apps"], "\(path).ignored_apps"),
+                includeText: try bool(map["include_text"], "\(path).include_text", default: false)))
         case "volume":
             try requireKeys(map, allowed: ["volumes"], path: path)
             return .volume(volumes: try refs(map["volumes"], "\(path).volumes"))
@@ -652,6 +663,10 @@ private enum TriggerEncoding {
             if !spec.senders.isEmpty { out += refList("senders", spec.senders, indent: i) }
             if spec.anySender { out += "\(i)any_sender: true\n" }
             if let text = spec.text { out += "\(i)text: \(pattern(text))\n" }
+        case .reminder(let spec):
+            out += "\n" + refList("lists", spec.lists, indent: i) + "\(i)all_day_time: \"\(clock(spec.dayMinutes))\"\n"
+        case .clipboard(let spec):
+            out += "\n" + refList("ignored_apps", spec.ignoredApps, indent: i) + "\(i)include_text: \(spec.includeText)\n"
         case .volume(let volumes):
             out += "\n" + refList("volumes", volumes, indent: i)
         case .camera(let cameras):

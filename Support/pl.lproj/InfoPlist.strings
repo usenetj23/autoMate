@@ -6,3 +6,4 @@
 "NSLocationWhenInUseUsageDescription" = "autoMate używa lokalizacji do wyznaczania wschodu i zachodu słońca, do odczytu nazwy sieci Wi-Fi oraz do wyzwalaczy „Miejsce” (wejście do wskazanego obszaru i wyjście z niego).";
 "NSFocusStatusUsageDescription" = "autoMate sprawdza, czy włączony jest tryb skupienia, żeby uruchamiać wyzwalacze.";
 "NSAppleEventsUsageDescription" = "autoMate wykonuje skrypty AppleScript zapisane w Twoich regułach.";
+"NSRemindersFullAccessUsageDescription" = "autoMate odczytuje przypomnienia, żeby uruchamiać wyzwalacze, gdy nadejdzie termin albo gdy je ukończysz.";

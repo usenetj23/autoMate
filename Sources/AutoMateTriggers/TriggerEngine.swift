@@ -86,6 +86,9 @@ public actor TriggerEngine {
     private var overflowing: Set<UUID> = []
     /// Najwięcej zaległych uruchomień jednego wyzwalacza; nadmiar jest odrzucany z wpisem w dzienniku.
     static let maxQueuedRuns = 50
+    /// Tyle po akcji wyzwalacza schowka kopie są jeszcze pomijane: odczyt co sekundę i scalanie serii opóźniają ich wykrycie.
+    static let clipboardQuietPeriod: TimeInterval = 3
+    private var clipboardActionEndedAt: Date?
     private static let lastRunPruneThreshold = 512
     private var pendingHandover: Handover?
     private var lease: SourceRegistry.Lease?
@@ -237,7 +240,10 @@ public actor TriggerEngine {
             playingSince = now()
         }
         let changed = Set(batch.map(\.key))
+        // Raz na partię, przed uruchomieniami: jedna kopia odpala wszystkie wyzwalacze schowka.
+        let isClipboardMuted = changed.contains(ClipboardSource.countKey) && isClipboardActionRecent()
         for trigger in triggers where trigger.enabled && !trigger.demandedKeys.isDisjoint(with: changed) {
+            if isClipboardMuted, case .clipboard = trigger.kind { continue }
             for fire in TriggerDetector.fires(for: trigger, old: old, new: state) {
                 consider(fire, of: trigger)
             }
@@ -281,10 +287,24 @@ public actor TriggerEngine {
             }
         }
         let confirmed = confirm != nil
-        guard dispatch(trigger, event: fire.event, detail: fire.detail, item: fire.itemID, delay: delay, confirm: confirm) != nil else { return }
+        guard dispatch(trigger, event: fire.event, detail: fire.detail, item: fire.itemLabel ?? fire.itemID, delay: delay, confirm: confirm) != nil else { return }
         if trigger.cooldown > .zero, !confirmed { lastRun[key] = current }
         pruneLastRun(now: current)
     }
+
+    /// Skrót uruchomiony kopią często sam coś kopiuje; bez tej blokady odpalałby się w kółko (także dwa wyzwalacze na zmianę).
+    private func isClipboardActionRecent() -> Bool {
+        let isRunning = triggers.contains { trigger in
+            guard case .clipboard = trigger.kind else { return false }
+            return (runs[trigger.id] ?? []).contains { !$0.ticket.isFinished }
+        }
+        if isRunning { return true }
+        guard let clipboardActionEndedAt else { return false }
+        let elapsed = now().timeIntervalSince(clipboardActionEndedAt)
+        return elapsed >= 0 && elapsed < Self.clipboardQuietPeriod
+    }
+
+    private func clipboardActionEnded() { clipboardActionEndedAt = now() }
 
     /// Wpisy starsze niż najdłuższe odczekanie nic już nie blokują; klucze z adresami plików nie mogą rosnąć bez końca.
     private func pruneLastRun(now current: Date) {
@@ -355,6 +375,7 @@ public actor TriggerEngine {
                     failure = message
                 }
             }
+            if case .clipboard = trigger.kind { await self.clipboardActionEnded() }
             // Uruchomienie przerwane przez `stop()` nie trafia do dziennika.
             if Task.isCancelled { return }
             await runLog.record(TriggerRun(

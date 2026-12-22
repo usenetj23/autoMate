@@ -90,6 +90,8 @@ public actor Daemon {
                 IntermezzoAdaptiveSource(publisher: SystemIntermezzoPublisher(), legacy: IntermezzoSource(probe: SystemIntermezzoProbe())),
                 SystemStateSource(id: "engf", keys: EngfKeys.all, debounce: .zero, provider: SystemEngfProvider()),
                 MessagesSource(provider: SystemMessagesProvider(), watcher: SystemFolderWatcher(reportsFiles: false)),
+                ClipboardSource(provider: SystemClipboardProvider(), readsText: triggers.contains(where: \.readsClipboardText)),
+                ReminderSource(provider: EventKitReminderProvider(), matches: triggers.compactMap(\.reminderMatch)),
                 BLENearbySource(
                     matches: Dictionary(uniqueKeysWithValues: triggers.compactMap { t -> (String, BLENearbyMatch)? in
                         guard case .bleNearby(let match) = t.kind, let name = t.staticSourceName else { return nil }

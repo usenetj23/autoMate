@@ -69,6 +69,7 @@ public final class TriggerListModel {
         Permission.location.rawValue: L("Lokalizacja"),
         Permission.fullDiskAccess.rawValue: L("Pełny dostęp do dysku"),
         Permission.calendars.rawValue: L("Kalendarze"),
+        Permission.reminders.rawValue: L("Przypomnienia"),
     ]
 
     private static func problem(forStatus status: String) -> String? {

@@ -104,9 +104,11 @@
 "Bez skrótu" = "Bez skrótu";
 "Bez tego pierwsza pasująca reguła kończy obsługę pliku. Kolejna reguła zobaczy plik pod nową nazwą i w nowym miejscu." = "Bez tego pierwsza pasująca reguła kończy obsługę pliku. Kolejna reguła zobaczy plik pod nową nazwą i w nowym miejscu.";
 "Bez tej zgody autoMate nie widzi kalendarzy ani wydarzeń. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Kalendarze (pełny dostęp)." = "Bez tej zgody autoMate nie widzi kalendarzy ani wydarzeń. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Kalendarze (pełny dostęp).";
+"Bez tej zgody autoMate nie widzi list ani przypomnień. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Przypomnienia." = "Bez tej zgody autoMate nie widzi list ani przypomnień. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Przypomnienia.";
 "Bez warunków reguła pasuje do każdego pliku." = "Bez warunków reguła pasuje do każdego pliku.";
 "Bez zaznaczenia liczy się tylko wybrany rodzaj." = "Bez zaznaczenia liczy się tylko wybrany rodzaj.";
 "Bez zaznaczenia: dowolna kamera. Wyzwalacz reaguje na to, że aplikacja zaczęła lub skończyła z niej korzystać." = "Bez zaznaczenia: dowolna kamera. Wyzwalacz reaguje na to, że aplikacja zaczęła lub skończyła z niej korzystać.";
+"Bez zaznaczenia: dowolna lista." = "Bez zaznaczenia: dowolna lista.";
 "Bez zaznaczenia: dowolna sieć." = "Bez zaznaczenia: dowolna sieć.";
 "Bez zaznaczenia: dowolne urządzenie (huby i urządzenia wbudowane są pomijane)." = "Bez zaznaczenia: dowolne urządzenie (huby i urządzenia wbudowane są pomijane).";
 "Bez zaznaczenia: dowolny dysk zewnętrzny lub wolumen sieciowy." = "Bez zaznaczenia: dowolny dysk zewnętrzny lub wolumen sieciowy.";
@@ -135,6 +137,7 @@
 "Brak danych: %@ (źródło niedostępne albo brak zgody w Ustawieniach → Uprawnienia)." = "Brak danych: %@ (źródło niedostępne albo brak zgody w Ustawieniach → Uprawnienia).";
 "Brak daty (%@) potrzebnej do wzorca." = "Brak daty (%@) potrzebnej do wzorca.";
 "Brak dysków zewnętrznych ani wolumenów sieciowych." = "Brak dysków zewnętrznych ani wolumenów sieciowych.";
+"Brak list przypomnień." = "Brak list przypomnień.";
 "Brak odpowiedzi modelu." = "Brak odpowiedzi modelu.";
 "Brak podłączonych monitorów." = "Brak podłączonych monitorów.";
 "Brak pola „%@” potrzebnego do wzorca (nie wyodrębniono go z treści pliku)." = "Brak pola „%@” potrzebnego do wzorca (nie wyodrębniono go z treści pliku).";
@@ -144,6 +147,7 @@
 "Brak wydarzeń w najbliższych 7 dniach." = "Brak wydarzeń w najbliższych 7 dniach.";
 "Brak zgody na Bluetooth. Zezwól w zakładce Uprawnienia." = "Brak zgody na Bluetooth. Zezwól w zakładce Uprawnienia.";
 "Brak zgody na Zdjęcia: nadaj autoMate dostęp w Ustawieniach systemowych (Prywatność i ochrona, Zdjęcia)." = "Brak zgody na Zdjęcia: nadaj autoMate dostęp w Ustawieniach systemowych (Prywatność i ochrona, Zdjęcia).";
+"Brak zgody na dostęp do Przypomnień." = "Brak zgody na dostęp do Przypomnień.";
 "Brak zgody na dostęp do kalendarzy." = "Brak zgody na dostęp do kalendarzy.";
 "Brak zgody: %@" = "Brak zgody: %@";
 "Brak znanych sieci (bez zgody na lokalizację system je ukrywa)." = "Brak znanych sieci (bez zgody na lokalizację system je ukrywa).";
@@ -357,8 +361,10 @@
 "Gdy odznaczone, zdarzenia przy zablokowanym ekranie są pomijane: nie czekają na odblokowanie. Domyślnie włączone." = "Gdy odznaczone, zdarzenia przy zablokowanym ekranie są pomijane: nie czekają na odblokowanie. Domyślnie włączone.";
 "Gdy podłączone są co najmniej dwa monitory, ułóż okna" = "Gdy podłączone są co najmniej dwa monitory, ułóż okna";
 "Gdy przyjdzie SMS od Ani, przeczytaj go na głos" = "Gdy przyjdzie SMS od Ani, przeczytaj go na głos";
+"Gdy skopiujesz link na iPhonie, otwórz go na Macu" = "Gdy skopiujesz link na iPhonie, otwórz go na Macu";
 "Gdy taka nazwa już jest" = "Gdy taka nazwa już jest";
 "Gdy tytuł okna zawiera „ssh”, pokaż przypomnienie" = "Gdy tytuł okna zawiera „ssh”, pokaż przypomnienie";
+"Gdy ukończysz na iPhonie przypomnienie z listy Zakupy, uruchom skrót" = "Gdy ukończysz na iPhonie przypomnienie z listy Zakupy, uruchom skrót";
 "Gdy w folderze docelowym leży już plik o tej samej treści, przenoszony plik trafia do Kosza zamiast obok niego. Przy kopiowaniu kopia jest wtedy pomijana." = "Gdy w folderze docelowym leży już plik o tej samej treści, przenoszony plik trafia do Kosza zamiast obok niego. Przy kopiowaniu kopia jest wtedy pomijana.";
 "Gdy w pliku logu pojawi się „ERROR”, pokaż powiadomienie" = "Gdy w pliku logu pojawi się „ERROR”, pokaż powiadomienie";
 "Gdy wyzwalacz zadziała, Mac przeczyta wpisany tekst syntezatorem mowy. Działa jak osobna akcja, obok skrótu i powiadomienia." = "Gdy wyzwalacz zadziała, Mac przeczyta wpisany tekst syntezatorem mowy. Działa jak osobna akcja, obok skrótu i powiadomienia.";
@@ -504,6 +510,7 @@
 "Koniec przedziału: najpóźniejsza godzina, o której wyzwalacz może się odpalić (włącznie). Wcześniejsza niż „Od” oznacza przedział przez północ." = "Koniec przedziału: najpóźniejsza godzina, o której wyzwalacz może się odpalić (włącznie). Wcześniejsza niż „Od” oznacza przedział przez północ.";
 "Konkretne urządzenia" = "Konkretne urządzenia";
 "Kopia w tym samym folderze nadpisałaby nazwę: użyj zmiany nazwy." = "Kopia w tym samym folderze nadpisałaby nazwę: użyj zmiany nazwy.";
+"Kopie oznaczone przez menedżer haseł jako poufne są zawsze pomijane. Nie każdy program je oznacza (np. rozszerzenia przeglądarek), więc swój menedżer haseł zaznacz też poniżej." = "Kopie oznaczone przez menedżer haseł jako poufne są zawsze pomijane. Nie każdy program je oznacza (np. rozszerzenia przeglądarek), więc swój menedżer haseł zaznacz też poniżej.";
 "Kopiuj" = "Kopiuj";
 "Kopiuj do folderu" = "Kopiuj do folderu";
 "Kończy przetwarzanie pliku: kolejne akcje i reguły go nie obejmą." = "Kończy przetwarzanie pliku: kolejne akcje i reguły go nie obejmą.";
@@ -514,6 +521,7 @@
 "Krótki opis: liczba folderów, niedostępnych, w trybie podglądu i ewentualny błąd pliku reguł." = "Krótki opis: liczba folderów, niedostępnych, w trybie podglądu i ewentualny błąd pliku reguł.";
 "Która informacja o odtwarzanym utworze ma być sprawdzana. Wybierz tytuł, wykonawcę, album albo gatunek." = "Która informacja o odtwarzanym utworze ma być sprawdzana. Wybierz tytuł, wykonawcę, album albo gatunek.";
 "Które urządzenie obserwować. Wyzwalacz reaguje, gdy dowolna aplikacja zacznie albo przestanie go używać." = "Które urządzenie obserwować. Wyzwalacz reaguje, gdy dowolna aplikacja zacznie albo przestanie go używać.";
+"Kupić mleko" = "Kupić mleko";
 "LAN" = "LAN";
 "LAN podłączony" = "LAN podłączony";
 "Lewy" = "Lewy";
@@ -524,12 +532,14 @@
 "Liczba podłączonych monitorów." = "Liczba podłączonych monitorów.";
 "Liczba połączonych urządzeń Bluetooth" = "Liczba połączonych urządzeń Bluetooth";
 "Liczba w okresie względnym musi mieścić się w zakresie 1…100000." = "Liczba w okresie względnym musi mieścić się w zakresie 1…100000.";
+"Liczy się aplikacja na wierzchu w chwili wykrycia kopii." = "Liczy się aplikacja na wierzchu w chwili wykrycia kopii.";
 "Liczy się czas bez klawiatury i myszy. Powrót jest wykrywany co kilka sekund, ale tylko w trakcie bezczynności." = "Liczy się czas bez klawiatury i myszy. Powrót jest wykrywany co kilka sekund, ale tylko w trakcie bezczynności.";
 "Lista VPN" = "Lista VPN";
 "Lista jest pusta." = "Lista jest pusta.";
 "Lista nazw podłączonych urządzeń USB." = "Lista nazw podłączonych urządzeń USB.";
 "Lista nazw połączonych urządzeń Bluetooth." = "Lista nazw połączonych urządzeń Bluetooth.";
 "Lista wyzwalaczy" = "Lista wyzwalaczy";
+"Listy przypomnień" = "Listy przypomnień";
 "Log" = "Log";
 "Logowanie" = "Logowanie";
 "Logowanie / wylogowanie" = "Logowanie / wylogowanie";
@@ -584,6 +594,7 @@
 "Nadaje plikowi kolor etykiety Findera i zastępuje poprzedni kolor. „Brak” usuwa etykietę." = "Nadaje plikowi kolor etykiety Findera i zastępuje poprzedni kolor. „Brak” usuwa etykietę.";
 "Nadawca zawiera „%@”" = "Nadawca zawiera „%@”";
 "Nadawcy" = "Nadawcy";
+"Nadszedł termin" = "Nadszedł termin";
 "Nagraj skrót" = "Nagraj skrót";
 "Nagraj skrót klawiszowy." = "Nagraj skrót klawiszowy.";
 "Nagrywanie dźwięku" = "Nagrywanie dźwięku";
@@ -695,6 +706,7 @@
 "Niepoprawna maska klawiszy modyfikujących." = "Niepoprawna maska klawiszy modyfikujących.";
 "Niepoprawna nazwa głosu „%@”." = "Niepoprawna nazwa głosu „%@”.";
 "Niepoprawna nazwa skrótu „%@” (nie może być pusta ani zaczynać się od „-”)." = "Niepoprawna nazwa skrótu „%@” (nie może być pusta ani zaczynać się od „-”).";
+"Niepoprawna pora dla przypomnień bez godziny." = "Niepoprawna pora dla przypomnień bez godziny.";
 "Niepoprawne wyjście audio dla czytania na głos." = "Niepoprawne wyjście audio dla czytania na głos.";
 "Niepoprawne wyrażenie regularne wzorca %@: „%@”." = "Niepoprawne wyrażenie regularne wzorca %@: „%@”.";
 "Niepoprawne wyrażenie regularne „%@”." = "Niepoprawne wyrażenie regularne „%@”.";
@@ -931,6 +943,7 @@
 "Polecenie Intermezzo" = "Polecenie Intermezzo";
 "Polecenie eNGF" = "Polecenie eNGF";
 "Pomarańczowy" = "Pomarańczowy";
+"Pomijaj kopie z aplikacji" = "Pomijaj kopie z aplikacji";
 "Pominięte" = "Pominięte";
 "Pominięto %lld plików: żaden włączony folder ich nie obejmuje." = "Pominięto %lld plików: żaden włączony folder ich nie obejmuje.";
 "Pomiń przerwę" = "Pomiń przerwę";
@@ -939,6 +952,7 @@
 "Popraw skrypt (AI)" = "Popraw skrypt (AI)";
 "Popraw skrypt (AI)…" = "Popraw skrypt (AI)…";
 "Poprzednie zapytanie jeszcze trwa." = "Poprzednie zapytanie jeszcze trwa.";
+"Pora dla przypomnień bez godziny" = "Pora dla przypomnień bez godziny";
 "Pora dnia musi mieścić się w 00:00…23:59." = "Pora dnia musi mieścić się w 00:00…23:59.";
 "Porzucić niezapisane zmiany?" = "Porzucić niezapisane zmiany?";
 "Porównuje nazwę miasta, regionu i kraju, w którym zrobiono zdjęcie, np. Kraków. Wymaga włączonych nazw miejsc w Ustawieniach → Prywatność." = "Porównuje nazwę miasta, regionu i kraju, w którym zrobiono zdjęcie, np. Kraków. Wymaga włączonych nazw miejsc w Ustawieniach → Prywatność.";
@@ -1007,6 +1021,7 @@
 "Przejąć %@ z „%@”?" = "Przejąć %@ z „%@”?";
 "Przejęcie zastępuje lokalny plik (poprzednia wersja zostaje w pliku .bak). Reguły plikowe, które robią coś poza zwykłym porządkowaniem plików (kod, Kosz, wysyłanie, import), wchodzą wyłączone, a nowe foldery w trybie podglądu." = "Przejęcie zastępuje lokalny plik (poprzednia wersja zostaje w pliku .bak). Reguły plikowe, które robią coś poza zwykłym porządkowaniem plików (kod, Kosz, wysyłanie, import), wchodzą wyłączone, a nowe foldery w trybie podglądu.";
 "Przejęto %@ z „%@”. Poprzednia wersja: %@.bak." = "Przejęto %@ z „%@”. Poprzednia wersja: %@.bak.";
+"Przekazuj skopiowaną treść" = "Przekazuj skopiowaną treść";
 "Przekazuje plik do następnej reguły" = "Przekazuje plik do następnej reguły";
 "Przenieś do Kosza" = "Przenieś do Kosza";
 "Przenieś do folderu" = "Przenieś do folderu";
@@ -1046,6 +1061,9 @@
 "Przykładowe wydarzenie" = "Przykładowe wydarzenie";
 "Przykładowy utwór" = "Przykładowy utwór";
 "Przykładowy utwór — Wykonawca" = "Przykładowy utwór — Wykonawca";
+"Przypomnienia" = "Przypomnienia";
+"Przypomnienie" = "Przypomnienie";
+"Przypomnienie z samą datą nie ma godziny, więc „Nadszedł termin” odpala tego dnia o tej porze. Przypomnienia z godziną jej nie używają." = "Przypomnienie z samą datą nie ma godziny, więc „Nadszedł termin” odpala tego dnia o tej porze. Przypomnienia z godziną jej nie używają.";
 "Przywróć domyślny" = "Przywróć domyślny";
 "Przyznana" = "Przyznana";
 "Próg (% albo GB)" = "Próg (% albo GB)";
@@ -1096,6 +1114,7 @@
 "Rozszerzenie" = "Rozszerzenie";
 "Rozłączenie" = "Rozłączenie";
 "Ręczne reguły" = "Ręczne reguły";
+"Schowek" = "Schowek";
 "Sekcja" = "Sekcja";
 "Sekundy do następnej przerwy" = "Sekundy do następnej przerwy";
 "Sekundy od uruchomienia systemu." = "Sekundy od uruchomienia systemu.";
@@ -1114,6 +1133,7 @@
 "Skanuj w pobliżu" = "Skanuj w pobliżu";
 "Skanuję…" = "Skanuję…";
 "Skonfigurowane połączenia VPN z właściwościami (nazwa, połączono)." = "Skonfigurowane połączenia VPN z właściwościami (nazwa, połączono).";
+"Skopiowano" = "Skopiowano";
 "Skrypt jest pusty." = "Skrypt jest pusty.";
 "Skrypt jest za długi (najwyżej %lld bajtów): zapisz go w pliku." = "Skrypt jest za długi (najwyżej %lld bajtów): zapisz go w pliku.";
 "Skrypt napisany pod Hazela (hazelProcessFile): w autoMate plik jest argumentem `on run argv`. Użyj „Popraw skrypt (AI)”." = "Skrypt napisany pod Hazela (hazelProcessFile): w autoMate plik jest argumentem `on run argv`. Użyj „Popraw skrypt (AI)”.";
@@ -1278,6 +1298,7 @@
 "USB" = "USB";
 "Ujemne = przed czasem: −5 uruchamia skrót 5 minut przed startem." = "Ujemne = przed czasem: −5 uruchamia skrót 5 minut przed startem.";
 "Ujemne przesunięcie to czas przed, dodatnie to czas po." = "Ujemne przesunięcie to czas przed, dodatnie to czas po.";
+"Ukończone" = "Ukończone";
 "Ukryj autoMate" = "Ukryj autoMate";
 "Ukryj lub pokaż rozszerzenie" = "Ukryj lub pokaż rozszerzenie";
 "Uprawnienia" = "Uprawnienia";
@@ -1296,6 +1317,7 @@
 "Uruchamia skrót po połączeniu z siecią Wi-Fi albo po rozłączeniu z niej. Bez zaznaczenia: dowolna sieć. Nazwy sieci wymagają zgody na lokalizację." = "Uruchamia skrót po połączeniu z siecią Wi-Fi albo po rozłączeniu z niej. Bez zaznaczenia: dowolna sieć. Nazwy sieci wymagają zgody na lokalizację.";
 "Uruchamia skrót po przełączeniu między jasnym a ciemnym wyglądem." = "Uruchamia skrót po przełączeniu między jasnym a ciemnym wyglądem.";
 "Uruchamia skrót po przełączeniu użytkownika (odejście i powrót), przełączeniu Space oraz wygaszeniu i wybudzeniu ekranów." = "Uruchamia skrót po przełączeniu użytkownika (odejście i powrót), przełączeniu Space oraz wygaszeniu i wybudzeniu ekranów.";
+"Uruchamia skrót po skopiowaniu czegoś, także na iPhonie (wspólny schowek). Seria szybkich kopii to jedno uruchomienie. Kopie zrobione w trakcie akcji i do 3 sekund po niej są pomijane, żeby skrót zmieniający schowek nie uruchamiał sam siebie. Zmiana jest sprawdzana co sekundę, tylko gdy istnieje taki wyzwalacz." = "Uruchamia skrót po skopiowaniu czegoś, także na iPhonie (wspólny schowek). Seria szybkich kopii to jedno uruchomienie. Kopie zrobione w trakcie akcji i do 3 sekund po niej są pomijane, żeby skrót zmieniający schowek nie uruchamiał sam siebie. Zmiana jest sprawdzana co sekundę, tylko gdy istnieje taki wyzwalacz.";
 "Uruchamia skrót po tylu minutach bez dotykania klawiatury i myszy oraz po powrocie. Powrót wykrywany jest co kilka sekund, tylko w trakcie bezczynności." = "Uruchamia skrót po tylu minutach bez dotykania klawiatury i myszy oraz po powrocie. Powrót wykrywany jest co kilka sekund, tylko w trakcie bezczynności.";
 "Uruchamia skrót po włączeniu i po wyłączeniu dowolnego trybu skupienia. Stan system sprawdza co kilkanaście sekund." = "Uruchamia skrót po włączeniu i po wyłączeniu dowolnego trybu skupienia. Stan system sprawdza co kilkanaście sekund.";
 "Uruchamia skrót po zablokowaniu i po odblokowaniu ekranu." = "Uruchamia skrót po zablokowaniu i po odblokowaniu ekranu.";
@@ -1309,6 +1331,7 @@
 "Uruchamia skrót, gdy któryś z zaznaczonych VPN-ów połączy się lub rozłączy. Każdy VPN działa osobno." = "Uruchamia skrót, gdy któryś z zaznaczonych VPN-ów połączy się lub rozłączy. Każdy VPN działa osobno.";
 "Uruchamia skrót, gdy liczba podłączonych monitorów osiągnie próg albo spadnie poniżej niego." = "Uruchamia skrót, gdy liczba podłączonych monitorów osiągnie próg albo spadnie poniżej niego.";
 "Uruchamia skrót, gdy nadejdzie SMS lub iMessage od wskazanych nadawców. Do skrótu trafia treść wiadomości, a nadawca jest dostępny jako {item}. Wymaga Pełnego dostępu do dysku (autoMate czyta lokalną bazę Wiadomości). Treść nie jest zapisywana w historii uruchomień ani w logach." = "Uruchamia skrót, gdy nadejdzie SMS lub iMessage od wskazanych nadawców. Do skrótu trafia treść wiadomości, a nadawca jest dostępny jako {item}. Wymaga Pełnego dostępu do dysku (autoMate czyta lokalną bazę Wiadomości). Treść nie jest zapisywana w historii uruchomień ani w logach.";
+"Uruchamia skrót, gdy nadejdzie termin przypomnienia albo gdy zostanie ukończone, także na iPhonie (po synchronizacji iCloud). Do skrótu trafia tytuł, a nazwa listy jest dostępna jako {item}. Uśpiony Mac reaguje po wybudzeniu." = "Uruchamia skrót, gdy nadejdzie termin przypomnienia albo gdy zostanie ukończone, także na iPhonie (po synchronizacji iCloud). Do skrótu trafia tytuł, a nazwa listy jest dostępna jako {item}. Uśpiony Mac reaguje po wybudzeniu.";
 "Uruchamia skrót, gdy stan termiczny albo presja pamięci osiągnie wybrany poziom, i gdy wróci poniżej." = "Uruchamia skrót, gdy stan termiczny albo presja pamięci osiągnie wybrany poziom, i gdy wróci poniżej.";
 "Uruchamia skrót, gdy treść pliku zacznie pasować do wzorca albo przestanie. Czytany jest początek pliku (do 1 MiB), dopiero po jego zmianie; plik, którego nie ma, nie pasuje." = "Uruchamia skrót, gdy treść pliku zacznie pasować do wzorca albo przestanie. Czytany jest początek pliku (do 1 MiB), dopiero po jego zmianie; plik, którego nie ma, nie pasuje.";
 "Uruchamia skrót, gdy tytuł okna na wierzchu zacznie lub przestanie pasować do wzorca." = "Uruchamia skrót, gdy tytuł okna na wierzchu zacznie lub przestanie pasować do wzorca.";
@@ -1538,6 +1561,7 @@
 "Wyzwalacz uruchamia wybrany skrót, gdy coś się zmieni: połączy się VPN, zacznie spotkanie, podłączysz zasilacz." = "Wyzwalacz uruchamia wybrany skrót, gdy coś się zmieni: połączy się VPN, zacznie spotkanie, podłączysz zasilacz.";
 "Wyzwalacz „Kalendarz”: lista kalendarzy, wydarzenia i ich początek lub koniec." = "Wyzwalacz „Kalendarz”: lista kalendarzy, wydarzenia i ich początek lub koniec.";
 "Wyzwalacz „Okno”: tytuł okna na wierzchu." = "Wyzwalacz „Okno”: tytuł okna na wierzchu.";
+"Wyzwalacz „Przypomnienie”: listy, terminy i ukończenia." = "Wyzwalacz „Przypomnienie”: listy, terminy i ukończenia.";
 "Wyzwalacz „Tryb skupienia”: włączenie i wyłączenie trybu." = "Wyzwalacz „Tryb skupienia”: włączenie i wyłączenie trybu.";
 "Wyzwalacz „Wiadomość” (odczyt bazy Wiadomości) oraz „Folder” i „Treść pliku” w chronionych miejscach (np. Dokumenty, Pulpit, dyski zewnętrzne)." = "Wyzwalacz „Wiadomość” (odczyt bazy Wiadomości) oraz „Folder” i „Treść pliku” w chronionych miejscach (np. Dokumenty, Pulpit, dyski zewnętrzne).";
 "Wyzwalacze" = "Wyzwalacze";
@@ -1588,6 +1612,7 @@
 "Włącza wysyłanie kopii ustawień do wybranych niżej folderów w chmurze i pokazywanie zmian z innych Maców. Po włączeniu zaznacz co najmniej jeden folder." = "Włącza wysyłanie kopii ustawień do wybranych niżej folderów w chmurze i pokazywanie zmian z innych Maców. Po włączeniu zaznacz co najmniej jeden folder.";
 "Włączona" = "Włączona";
 "Włączone: aplikacja z plikiem wysuwa się przed inne okna. Wyłączone: otwiera plik w tle i nie przerywa pracy." = "Włączone: aplikacja z plikiem wysuwa się przed inne okna. Wyłączone: otwiera plik w tle i nie przerywa pracy.";
+"Włączone: szczegółem jest skopiowany tekst, adres albo ścieżki plików. Wyłączone: tylko rodzaj danych (text, link, image, file, other), a autoMate nie czyta treści. macOS może zapytać o zgodę na odczyt schowka." = "Włączone: szczegółem jest skopiowany tekst, adres albo ścieżki plików. Wyłączone: tylko rodzaj danych (text, link, image, file, other), a autoMate nie czyta treści. macOS może zapytać o zgodę na odczyt schowka.";
 "Włączone: wydarzenia na cały dzień (urlopy, urodziny) też odpalają wyzwalacz. Domyślnie są pomijane." = "Włączone: wydarzenia na cały dzień (urlopy, urodziny) też odpalają wyzwalacz. Domyślnie są pomijane.";
 "Włączone: zdjęcie trafia także do wybranego albumu w Zdjęciach. Wyłączone: tylko do biblioteki." = "Włączone: zdjęcie trafia także do wybranego albumu w Zdjęciach. Wyłączone: tylko do biblioteki.";
 "Włączony" = "Włączony";
@@ -1609,6 +1634,7 @@
 "Zainstalowana pamięć RAM w GB." = "Zainstalowana pamięć RAM w GB.";
 "Zakończ" = "Zakończ";
 "Zakończ autoMate" = "Zakończ autoMate";
+"Zakupy" = "Zakupy";
 "Zakładka" = "Zakładka";
 "Zamienia współrzędne GPS zdjęć na nazwę miejscowości, regionu i kraju dla reguł plikowych. Domyślnie wyłączone; włączenie wymaga potwierdzenia, bo współrzędne trafiają do Apple." = "Zamienia współrzędne GPS zdjęć na nazwę miejscowości, regionu i kraju dla reguł plikowych. Domyślnie wyłączone; włączenie wymaga potwierdzenia, bo współrzędne trafiają do Apple.";
 "Zamknij" = "Zamknij";
@@ -1702,6 +1728,7 @@
 "autoMate nie ma wymaganej zgody." = "autoMate nie ma wymaganej zgody.";
 "autoMate nie ma zgody na Bluetooth, więc nie zobaczy połączeń urządzeń i wyzwalacz nie zadziała." = "autoMate nie ma zgody na Bluetooth, więc nie zobaczy połączeń urządzeń i wyzwalacz nie zadziała.";
 "autoMate nie ma zgody na Dostępność, więc nie odczyta tytułów okien i wyzwalacz nie zadziała." = "autoMate nie ma zgody na Dostępność, więc nie odczyta tytułów okien i wyzwalacz nie zadziała.";
+"autoMate nie ma zgody na Przypomnienia, więc lista jest pusta, a wyzwalacz nie zadziała." = "autoMate nie ma zgody na Przypomnienia, więc lista jest pusta, a wyzwalacz nie zadziała.";
 "autoMate nie ma zgody na lokalizację, więc nie pozna nazwy sieci Wi-Fi ani godzin wschodu i zachodu słońca." = "autoMate nie ma zgody na lokalizację, więc nie pozna nazwy sieci Wi-Fi ani godzin wschodu i zachodu słońca.";
 "autoMate nie ma zgody na odczyt kalendarzy, więc lista i podgląd są puste, a wyzwalacz nie zadziała." = "autoMate nie ma zgody na odczyt kalendarzy, więc lista i podgląd są puste, a wyzwalacz nie zadziała.";
 "autoMate nie ma zgody na status skupienia, więc nie zobaczy trybów skupienia i wyzwalacz nie zadziała." = "autoMate nie ma zgody na status skupienia, więc nie zobaczy trybów skupienia i wyzwalacz nie zadziała.";
@@ -1967,12 +1994,14 @@
 "pęk kluczy (security)" = "pęk kluczy (security)";
 "reguła musi mieć on_enter lub on_exit" = "reguła musi mieć on_enter lub on_exit";
 "reguły na zawartości folderu" = "reguły na zawartości folderu";
+"rodzaj danych (aplikacja jest dostępna jako {item})" = "rodzaj danych (aplikacja jest dostępna jako {item})";
 "rozpakuj" = "rozpakuj";
 "rozszerzenie ukryte" = "rozszerzenie ukryte";
 "rozszerzenie widoczne" = "rozszerzenie widoczne";
 "rozłącza się" = "rozłącza się";
 "rozłączony" = "rozłączony";
 "sieć (curl/wget/nc)" = "sieć (curl/wget/nc)";
+"skopiowana treść (aplikacja jest dostępna jako {item})" = "skopiowana treść (aplikacja jest dostępna jako {item})";
 "skrypt powłoki" = "skrypt powłoki";
 "skrypt powłoki w nieznanej postaci" = "skrypt powłoki w nieznanej postaci";
 "skrypt powłoki: %@" = "skrypt powłoki: %@";
@@ -1996,6 +2025,7 @@
 "tygodni" = "tygodni";
 "tytuł i wykonawca utworu" = "tytuł i wykonawca utworu";
 "tytuł okna" = "tytuł okna";
+"tytuł przypomnienia (lista jest dostępna jako {item})" = "tytuł przypomnienia (lista jest dostępna jako {item})";
 "tytuł wydarzenia" = "tytuł wydarzenia";
 "tytułu" = "tytułu";
 "tytułu okna" = "tytułu okna";

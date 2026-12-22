@@ -1,6 +1,6 @@
 /// Uprawnienia macOS, których mogą wymagać źródła.
 public enum Permission: String, Sendable, Equatable {
-    case accessibility, automation, bluetooth, location, fullDiskAccess, calendars, focus
+    case accessibility, automation, bluetooth, location, fullDiskAccess, calendars, reminders, focus
 }
 
 /// Błędy startu źródła, mapowane przez rejestr na `SourceStatus`.

@@ -104,9 +104,11 @@
 "Bez skrótu" = "No shortcut";
 "Bez tego pierwsza pasująca reguła kończy obsługę pliku. Kolejna reguła zobaczy plik pod nową nazwą i w nowym miejscu." = "Without this, the first matching rule ends the processing of the file. The next rule will see the file under its new name and in its new place.";
 "Bez tej zgody autoMate nie widzi kalendarzy ani wydarzeń. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Kalendarze (pełny dostęp)." = "Without this permission autoMate cannot see calendars or events. Click “Allow…” or turn on autoMate in System Settings → Privacy & Security → Calendars (full access).";
+"Bez tej zgody autoMate nie widzi list ani przypomnień. Kliknij „Zezwól…” albo włącz autoMate w Ustawieniach systemowych → Prywatność i ochrona → Przypomnienia." = "Without it autoMate cannot see your lists or reminders. Click “Allow…” or turn on autoMate in System Settings → Privacy & Security → Reminders.";
 "Bez warunków reguła pasuje do każdego pliku." = "Without conditions the rule matches every file.";
 "Bez zaznaczenia liczy się tylko wybrany rodzaj." = "Nothing selected: only the chosen type counts.";
 "Bez zaznaczenia: dowolna kamera. Wyzwalacz reaguje na to, że aplikacja zaczęła lub skończyła z niej korzystać." = "Nothing selected: any camera. The trigger reacts when an app starts or stops using it.";
+"Bez zaznaczenia: dowolna lista." = "Nothing selected: any list.";
 "Bez zaznaczenia: dowolna sieć." = "Nothing selected: any network.";
 "Bez zaznaczenia: dowolne urządzenie (huby i urządzenia wbudowane są pomijane)." = "Nothing selected: any device (hubs and built-in devices are skipped).";
 "Bez zaznaczenia: dowolny dysk zewnętrzny lub wolumen sieciowy." = "Nothing selected: any external disk or network volume.";
@@ -135,6 +137,7 @@
 "Brak danych: %@ (źródło niedostępne albo brak zgody w Ustawieniach → Uprawnienia)." = "No data: %@ (the source is not available or a permission is missing in Settings → Permissions).";
 "Brak daty (%@) potrzebnej do wzorca." = "The date (%@) needed by the pattern is missing.";
 "Brak dysków zewnętrznych ani wolumenów sieciowych." = "No external disks or network volumes.";
+"Brak list przypomnień." = "No reminder lists.";
 "Brak odpowiedzi modelu." = "No answer from the model.";
 "Brak podłączonych monitorów." = "No displays connected.";
 "Brak pola „%@” potrzebnego do wzorca (nie wyodrębniono go z treści pliku)." = "The field “%@” needed by the pattern is missing (it was not found in the contents of the file).";
@@ -144,6 +147,7 @@
 "Brak wydarzeń w najbliższych 7 dniach." = "No events in the next 7 days.";
 "Brak zgody na Bluetooth. Zezwól w zakładce Uprawnienia." = "No Bluetooth permission. Allow it in the Permissions tab.";
 "Brak zgody na Zdjęcia: nadaj autoMate dostęp w Ustawieniach systemowych (Prywatność i ochrona, Zdjęcia)." = "No access to Photos: allow autoMate in System Settings (Privacy & Security, Photos).";
+"Brak zgody na dostęp do Przypomnień." = "No permission to access Reminders.";
 "Brak zgody na dostęp do kalendarzy." = "No permission to access calendars.";
 "Brak zgody: %@" = "No permission: %@";
 "Brak znanych sieci (bez zgody na lokalizację system je ukrywa)." = "No known networks (without location permission the system hides them).";
@@ -357,8 +361,10 @@
 "Gdy odznaczone, zdarzenia przy zablokowanym ekranie są pomijane: nie czekają na odblokowanie. Domyślnie włączone." = "When unchecked, events that happen while the screen is locked are skipped: they do not wait for unlocking. On by default.";
 "Gdy podłączone są co najmniej dwa monitory, ułóż okna" = "When at least two displays are connected, arrange the windows";
 "Gdy przyjdzie SMS od Ani, przeczytaj go na głos" = "When a message from Anna arrives, read it aloud";
+"Gdy skopiujesz link na iPhonie, otwórz go na Macu" = "When you copy a link on your iPhone, open it on your Mac";
 "Gdy taka nazwa już jest" = "If the name is taken";
 "Gdy tytuł okna zawiera „ssh”, pokaż przypomnienie" = "When the window title contains “ssh”, show a reminder";
+"Gdy ukończysz na iPhonie przypomnienie z listy Zakupy, uruchom skrót" = "When you complete a reminder from the Groceries list on your iPhone, run a shortcut";
 "Gdy w folderze docelowym leży już plik o tej samej treści, przenoszony plik trafia do Kosza zamiast obok niego. Przy kopiowaniu kopia jest wtedy pomijana." = "When the destination folder already holds a file with the same contents, the file being moved goes to the Trash instead of next to it. When copying, the copy is skipped instead.";
 "Gdy w pliku logu pojawi się „ERROR”, pokaż powiadomienie" = "When “ERROR” appears in a log file, show a notification";
 "Gdy wyzwalacz zadziała, Mac przeczyta wpisany tekst syntezatorem mowy. Działa jak osobna akcja, obok skrótu i powiadomienia." = "When the trigger fires, the Mac reads the text aloud with speech synthesis. Works as a separate action, alongside the shortcut and notification.";
@@ -504,6 +510,7 @@
 "Koniec przedziału: najpóźniejsza godzina, o której wyzwalacz może się odpalić (włącznie). Wcześniejsza niż „Od” oznacza przedział przez północ." = "End of the range: the latest time at which the trigger may fire (inclusive). Earlier than “From” means the range crosses midnight.";
 "Konkretne urządzenia" = "Specific devices";
 "Kopia w tym samym folderze nadpisałaby nazwę: użyj zmiany nazwy." = "A copy in the same folder would overwrite the name: use renaming.";
+"Kopie oznaczone przez menedżer haseł jako poufne są zawsze pomijane. Nie każdy program je oznacza (np. rozszerzenia przeglądarek), więc swój menedżer haseł zaznacz też poniżej." = "Copies a password manager marks as confidential are always ignored. Not every program marks them (browser extensions, for example), so select your password manager below as well.";
 "Kopiuj" = "Copy";
 "Kopiuj do folderu" = "Copy to Folder";
 "Kończy przetwarzanie pliku: kolejne akcje i reguły go nie obejmą." = "Ends the processing of the file: further actions and rules will not apply to it.";
@@ -514,6 +521,7 @@
 "Krótki opis: liczba folderów, niedostępnych, w trybie podglądu i ewentualny błąd pliku reguł." = "A short description: the number of folders, how many are unavailable or in preview mode, and any error in the rules file.";
 "Która informacja o odtwarzanym utworze ma być sprawdzana. Wybierz tytuł, wykonawcę, album albo gatunek." = "Which information about the playing track is checked. Choose title, artist, album or genre.";
 "Które urządzenie obserwować. Wyzwalacz reaguje, gdy dowolna aplikacja zacznie albo przestanie go używać." = "Which device to watch. The trigger reacts when any app starts or stops using it.";
+"Kupić mleko" = "Buy milk";
 "LAN" = "LAN";
 "LAN podłączony" = "LAN connected";
 "Lewy" = "Left";
@@ -524,12 +532,14 @@
 "Liczba podłączonych monitorów." = "The number of connected displays.";
 "Liczba połączonych urządzeń Bluetooth" = "Number of connected Bluetooth devices";
 "Liczba w okresie względnym musi mieścić się w zakresie 1…100000." = "The number in a relative period must be in the range 1…100000.";
+"Liczy się aplikacja na wierzchu w chwili wykrycia kopii." = "What counts is the frontmost app when the copy is detected.";
 "Liczy się czas bez klawiatury i myszy. Powrót jest wykrywany co kilka sekund, ale tylko w trakcie bezczynności." = "Counts the time without keyboard and mouse input. Return is checked every few seconds, but only while idle.";
 "Lista VPN" = "List of VPNs";
 "Lista jest pusta." = "The list is empty.";
 "Lista nazw podłączonych urządzeń USB." = "A list of the names of connected USB devices.";
 "Lista nazw połączonych urządzeń Bluetooth." = "A list of the names of connected Bluetooth devices.";
 "Lista wyzwalaczy" = "List of Triggers";
+"Listy przypomnień" = "Reminder lists";
 "Log" = "Log";
 "Logowanie" = "Login";
 "Logowanie / wylogowanie" = "Login and logout";
@@ -584,6 +594,7 @@
 "Nadaje plikowi kolor etykiety Findera i zastępuje poprzedni kolor. „Brak” usuwa etykietę." = "Gives the file a Finder colour label, replacing the previous one. “None” removes the label.";
 "Nadawca zawiera „%@”" = "Sender contains “%@”";
 "Nadawcy" = "Senders";
+"Nadszedł termin" = "Due";
 "Nagraj skrót" = "Record Shortcut";
 "Nagraj skrót klawiszowy." = "Record a keyboard shortcut.";
 "Nagrywanie dźwięku" = "Sound recording";
@@ -695,6 +706,7 @@
 "Niepoprawna maska klawiszy modyfikujących." = "Invalid mask of modifier keys.";
 "Niepoprawna nazwa głosu „%@”." = "Invalid name of the voice “%@”.";
 "Niepoprawna nazwa skrótu „%@” (nie może być pusta ani zaczynać się od „-”)." = "Invalid name of the shortcut “%@” (it cannot be empty or start with “-”).";
+"Niepoprawna pora dla przypomnień bez godziny." = "Invalid time for reminders without a time.";
 "Niepoprawne wyjście audio dla czytania na głos." = "Invalid audio output for reading aloud.";
 "Niepoprawne wyrażenie regularne wzorca %@: „%@”." = "Invalid regular expression in the pattern of the %@: “%@”.";
 "Niepoprawne wyrażenie regularne „%@”." = "Invalid regular expression “%@”.";
@@ -931,6 +943,7 @@
 "Polecenie Intermezzo" = "Intermezzo command";
 "Polecenie eNGF" = "eNGF command";
 "Pomarańczowy" = "Orange";
+"Pomijaj kopie z aplikacji" = "Ignore copies from apps";
 "Pominięte" = "Skipped";
 "Pominięto %lld plików: żaden włączony folder ich nie obejmuje." = "Files skipped: %lld. No folder that is turned on contains them.";
 "Pomiń przerwę" = "Skip the break";
@@ -939,6 +952,7 @@
 "Popraw skrypt (AI)" = "Fix Script (AI)";
 "Popraw skrypt (AI)…" = "Fix Script (AI)…";
 "Poprzednie zapytanie jeszcze trwa." = "The previous request is still running.";
+"Pora dla przypomnień bez godziny" = "Time for reminders without a time";
 "Pora dnia musi mieścić się w 00:00…23:59." = "The time of day must be in the range 00:00…23:59.";
 "Porzucić niezapisane zmiany?" = "Discard unsaved changes?";
 "Porównuje nazwę miasta, regionu i kraju, w którym zrobiono zdjęcie, np. Kraków. Wymaga włączonych nazw miejsc w Ustawieniach → Prywatność." = "Compares the name of the city, region and country where the photo was taken, e.g. Kraków. Needs place names turned on in Settings → Privacy.";
@@ -1007,6 +1021,7 @@
 "Przejąć %@ z „%@”?" = "Take over %@ from “%@”?";
 "Przejęcie zastępuje lokalny plik (poprzednia wersja zostaje w pliku .bak). Reguły plikowe, które robią coś poza zwykłym porządkowaniem plików (kod, Kosz, wysyłanie, import), wchodzą wyłączone, a nowe foldery w trybie podglądu." = "Taking over replaces the local file (the previous version stays in a .bak file). File rules that do more than just organize files (code, Trash, uploading, importing) come in turned off, and new folders in preview mode.";
 "Przejęto %@ z „%@”. Poprzednia wersja: %@.bak." = "%@ taken over from “%@”. Previous version: %@.bak.";
+"Przekazuj skopiowaną treść" = "Pass on what was copied";
 "Przekazuje plik do następnej reguły" = "Passes the file on to the next rule";
 "Przenieś do Kosza" = "Move to Trash";
 "Przenieś do folderu" = "Move to Folder";
@@ -1046,6 +1061,9 @@
 "Przykładowe wydarzenie" = "Sample event";
 "Przykładowy utwór" = "Sample track";
 "Przykładowy utwór — Wykonawca" = "Sample track — Artist";
+"Przypomnienia" = "Reminders";
+"Przypomnienie" = "Reminder";
+"Przypomnienie z samą datą nie ma godziny, więc „Nadszedł termin” odpala tego dnia o tej porze. Przypomnienia z godziną jej nie używają." = "A reminder with only a date has no time, so “Due” fires on that day at this time. Reminders with a time ignore it.";
 "Przywróć domyślny" = "Restore Default";
 "Przyznana" = "Granted";
 "Próg (% albo GB)" = "Threshold (% or GB)";
@@ -1096,6 +1114,7 @@
 "Rozszerzenie" = "Extension";
 "Rozłączenie" = "Disconnection";
 "Ręczne reguły" = "Manual rules";
+"Schowek" = "Clipboard";
 "Sekcja" = "Section";
 "Sekundy do następnej przerwy" = "Seconds to the next break";
 "Sekundy od uruchomienia systemu." = "Seconds since the system started.";
@@ -1114,6 +1133,7 @@
 "Skanuj w pobliżu" = "Scan Nearby";
 "Skanuję…" = "Scanning…";
 "Skonfigurowane połączenia VPN z właściwościami (nazwa, połączono)." = "Configured VPN connections with properties (name, connected).";
+"Skopiowano" = "Copied";
 "Skrypt jest pusty." = "The script is empty.";
 "Skrypt jest za długi (najwyżej %lld bajtów): zapisz go w pliku." = "The script is too long (at most %lld bytes): save it in a file.";
 "Skrypt napisany pod Hazela (hazelProcessFile): w autoMate plik jest argumentem `on run argv`. Użyj „Popraw skrypt (AI)”." = "A script written for Hazel (hazelProcessFile): in autoMate the file is an argument of `on run argv`. Use “Fix Script (AI)”.";
@@ -1278,6 +1298,7 @@
 "USB" = "USB";
 "Ujemne = przed czasem: −5 uruchamia skrót 5 minut przed startem." = "Negative = ahead of time: −5 runs the shortcut 5 minutes before the start.";
 "Ujemne przesunięcie to czas przed, dodatnie to czas po." = "A negative offset is the time before, a positive one the time after.";
+"Ukończone" = "Completed";
 "Ukryj autoMate" = "Hide autoMate";
 "Ukryj lub pokaż rozszerzenie" = "Hide or Show Extension";
 "Uprawnienia" = "Permissions";
@@ -1296,6 +1317,7 @@
 "Uruchamia skrót po połączeniu z siecią Wi-Fi albo po rozłączeniu z niej. Bez zaznaczenia: dowolna sieć. Nazwy sieci wymagają zgody na lokalizację." = "Runs a shortcut after connecting to a Wi-Fi network or disconnecting from it. Nothing selected: any network. Network names require location permission.";
 "Uruchamia skrót po przełączeniu między jasnym a ciemnym wyglądem." = "Runs a shortcut after switching between the light and dark appearance.";
 "Uruchamia skrót po przełączeniu użytkownika (odejście i powrót), przełączeniu Space oraz wygaszeniu i wybudzeniu ekranów." = "Runs a shortcut after switching users (leaving and returning), switching Spaces, and when the screens go off and wake.";
+"Uruchamia skrót po skopiowaniu czegoś, także na iPhonie (wspólny schowek). Seria szybkich kopii to jedno uruchomienie. Kopie zrobione w trakcie akcji i do 3 sekund po niej są pomijane, żeby skrót zmieniający schowek nie uruchamiał sam siebie. Zmiana jest sprawdzana co sekundę, tylko gdy istnieje taki wyzwalacz." = "Runs a shortcut when something is copied, including on your iPhone (Universal Clipboard). A quick series of copies counts as one run. Copies made while the action runs and for 3 seconds after it are ignored, so a shortcut that changes the clipboard does not trigger itself. The clipboard is checked every second, only while such a trigger exists.";
 "Uruchamia skrót po tylu minutach bez dotykania klawiatury i myszy oraz po powrocie. Powrót wykrywany jest co kilka sekund, tylko w trakcie bezczynności." = "Runs a shortcut after this many minutes without touching the keyboard and mouse, and after you return. Return is checked every few seconds, only while idle.";
 "Uruchamia skrót po włączeniu i po wyłączeniu dowolnego trybu skupienia. Stan system sprawdza co kilkanaście sekund." = "Runs a shortcut after any Focus is turned on and off. The state is checked every dozen seconds or so.";
 "Uruchamia skrót po zablokowaniu i po odblokowaniu ekranu." = "Runs a shortcut after the screen is locked and after it is unlocked.";
@@ -1309,6 +1331,7 @@
 "Uruchamia skrót, gdy któryś z zaznaczonych VPN-ów połączy się lub rozłączy. Każdy VPN działa osobno." = "Runs a shortcut when one of the selected VPNs connects or disconnects. Each VPN works separately.";
 "Uruchamia skrót, gdy liczba podłączonych monitorów osiągnie próg albo spadnie poniżej niego." = "Runs a shortcut when the number of connected displays reaches the threshold or falls below it.";
 "Uruchamia skrót, gdy nadejdzie SMS lub iMessage od wskazanych nadawców. Do skrótu trafia treść wiadomości, a nadawca jest dostępny jako {item}. Wymaga Pełnego dostępu do dysku (autoMate czyta lokalną bazę Wiadomości). Treść nie jest zapisywana w historii uruchomień ani w logach." = "Runs a shortcut when an SMS or iMessage arrives from the given senders. The shortcut receives the text of the message, and the sender is available as {item}. Requires Full Disk Access (autoMate reads the local Messages database). The text is not stored in the run history or in logs.";
+"Uruchamia skrót, gdy nadejdzie termin przypomnienia albo gdy zostanie ukończone, także na iPhonie (po synchronizacji iCloud). Do skrótu trafia tytuł, a nazwa listy jest dostępna jako {item}. Uśpiony Mac reaguje po wybudzeniu." = "Runs a shortcut when a reminder is due or completed, including on your iPhone (after iCloud syncs). The shortcut gets the title, and the list name is available as {item}. A sleeping Mac reacts after it wakes.";
 "Uruchamia skrót, gdy stan termiczny albo presja pamięci osiągnie wybrany poziom, i gdy wróci poniżej." = "Runs a shortcut when the thermal state or memory pressure reaches the selected level, and when it returns below it.";
 "Uruchamia skrót, gdy treść pliku zacznie pasować do wzorca albo przestanie. Czytany jest początek pliku (do 1 MiB), dopiero po jego zmianie; plik, którego nie ma, nie pasuje." = "Runs a shortcut when the contents of a file start or stop matching the pattern. The beginning of the file (up to 1 MiB) is read, only after it changes; a file that does not exist does not match.";
 "Uruchamia skrót, gdy tytuł okna na wierzchu zacznie lub przestanie pasować do wzorca." = "Runs a shortcut when the title of the front window starts or stops matching the pattern.";
@@ -1538,6 +1561,7 @@
 "Wyzwalacz uruchamia wybrany skrót, gdy coś się zmieni: połączy się VPN, zacznie spotkanie, podłączysz zasilacz." = "A trigger runs the chosen shortcut when something changes: a VPN connects, a meeting starts, you plug in the charger.";
 "Wyzwalacz „Kalendarz”: lista kalendarzy, wydarzenia i ich początek lub koniec." = "The “Calendar” trigger: the list of calendars, events and their start or end.";
 "Wyzwalacz „Okno”: tytuł okna na wierzchu." = "The “Window” trigger: the title of the front window.";
+"Wyzwalacz „Przypomnienie”: listy, terminy i ukończenia." = "The “Reminder” trigger: lists, due dates and completions.";
 "Wyzwalacz „Tryb skupienia”: włączenie i wyłączenie trybu." = "The “Focus” trigger: a Focus turned on or off.";
 "Wyzwalacz „Wiadomość” (odczyt bazy Wiadomości) oraz „Folder” i „Treść pliku” w chronionych miejscach (np. Dokumenty, Pulpit, dyski zewnętrzne)." = "The “Message” trigger (reads the Messages database), and “Folder” and “File contents” in protected places (e.g. Documents, Desktop, external disks).";
 "Wyzwalacze" = "Triggers";
@@ -1588,6 +1612,7 @@
 "Włącza wysyłanie kopii ustawień do wybranych niżej folderów w chmurze i pokazywanie zmian z innych Maców. Po włączeniu zaznacz co najmniej jeden folder." = "Turns on sending a copy of your settings to the cloud folders chosen below and showing changes from other Macs. After turning it on, select at least one folder.";
 "Włączona" = "Turned on";
 "Włączone: aplikacja z plikiem wysuwa się przed inne okna. Wyłączone: otwiera plik w tle i nie przerywa pracy." = "On: the app with the file comes to the front. Off: it opens the file in the background without interrupting your work.";
+"Włączone: szczegółem jest skopiowany tekst, adres albo ścieżki plików. Wyłączone: tylko rodzaj danych (text, link, image, file, other), a autoMate nie czyta treści. macOS może zapytać o zgodę na odczyt schowka." = "On: the detail is the copied text, address or file paths. Off: only the kind of data (text, link, image, file, other), and autoMate does not read the content. macOS may ask for permission to read the clipboard.";
 "Włączone: wydarzenia na cały dzień (urlopy, urodziny) też odpalają wyzwalacz. Domyślnie są pomijane." = "On: all-day events (holidays, birthdays) also fire the trigger. By default they are skipped.";
 "Włączone: zdjęcie trafia także do wybranego albumu w Zdjęciach. Wyłączone: tylko do biblioteki." = "On: the photo also goes into the chosen album in Photos. Off: only into the library.";
 "Włączony" = "On";
@@ -1609,6 +1634,7 @@
 "Zainstalowana pamięć RAM w GB." = "Installed RAM in GB.";
 "Zakończ" = "Quit";
 "Zakończ autoMate" = "Quit autoMate";
+"Zakupy" = "Groceries";
 "Zakładka" = "Tab";
 "Zamienia współrzędne GPS zdjęć na nazwę miejscowości, regionu i kraju dla reguł plikowych. Domyślnie wyłączone; włączenie wymaga potwierdzenia, bo współrzędne trafiają do Apple." = "Turns photo GPS coordinates into city, region and country names for file rules. Off by default; turning it on needs confirmation because the coordinates are sent to Apple.";
 "Zamknij" = "Close";
@@ -1702,6 +1728,7 @@
 "autoMate nie ma wymaganej zgody." = "autoMate does not have the required permission.";
 "autoMate nie ma zgody na Bluetooth, więc nie zobaczy połączeń urządzeń i wyzwalacz nie zadziała." = "autoMate has no Bluetooth permission, so it cannot see device connections and the trigger will not work.";
 "autoMate nie ma zgody na Dostępność, więc nie odczyta tytułów okien i wyzwalacz nie zadziała." = "autoMate has no Accessibility permission, so it cannot read window titles and the trigger will not work.";
+"autoMate nie ma zgody na Przypomnienia, więc lista jest pusta, a wyzwalacz nie zadziała." = "autoMate has no permission for Reminders, so the list is empty and the trigger will not work.";
 "autoMate nie ma zgody na lokalizację, więc nie pozna nazwy sieci Wi-Fi ani godzin wschodu i zachodu słońca." = "autoMate has no location permission, so it cannot find out the name of the Wi-Fi network or the times of sunrise and sunset.";
 "autoMate nie ma zgody na odczyt kalendarzy, więc lista i podgląd są puste, a wyzwalacz nie zadziała." = "autoMate has no permission to read calendars, so the list and the preview are empty and the trigger will not work.";
 "autoMate nie ma zgody na status skupienia, więc nie zobaczy trybów skupienia i wyzwalacz nie zadziała." = "autoMate has no permission to read the Focus status, so it cannot see Focus modes and the trigger will not work.";
@@ -1967,12 +1994,14 @@
 "pęk kluczy (security)" = "keychain (security)";
 "reguła musi mieć on_enter lub on_exit" = "a rule must have on_enter or on_exit";
 "reguły na zawartości folderu" = "rules on the contents of the folder";
+"rodzaj danych (aplikacja jest dostępna jako {item})" = "the kind of data (the app is available as {item})";
 "rozpakuj" = "extract";
 "rozszerzenie ukryte" = "extension hidden";
 "rozszerzenie widoczne" = "extension visible";
 "rozłącza się" = "disconnecting";
 "rozłączony" = "disconnected";
 "sieć (curl/wget/nc)" = "network (curl/wget/nc)";
+"skopiowana treść (aplikacja jest dostępna jako {item})" = "what was copied (the app is available as {item})";
 "skrypt powłoki" = "shell script";
 "skrypt powłoki w nieznanej postaci" = "shell script in an unknown form";
 "skrypt powłoki: %@" = "shell script: %@";
@@ -1996,6 +2025,7 @@
 "tygodni" = "weeks";
 "tytuł i wykonawca utworu" = "title and artist of the track";
 "tytuł okna" = "title of the window";
+"tytuł przypomnienia (lista jest dostępna jako {item})" = "the reminder title (the list is available as {item})";
 "tytuł wydarzenia" = "title of the event";
 "tytułu" = "title";
 "tytułu okna" = "window title";
