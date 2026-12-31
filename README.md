@@ -40,7 +40,7 @@ Choose what to react to and what to do. The shortcut receives the name of the ev
 
 | | |
 |---|---|
-| **Work** | calendar events, reminders and the clipboard (both in the 0.1.12 test release), apps, window titles, keyboard shortcuts, mouse buttons, Focus |
+| **Work** | calendar events, reminders and the clipboard, apps, window titles, keyboard shortcuts, mouse buttons, Focus |
 | **Network** | VPN, Wi-Fi, LAN, internet connection |
 | **Devices** | Bluetooth, Bluetooth in range, USB, disks, displays, audio output |
 | **This Mac** | power and battery, sleep, screen lock, login, user switching, Spaces and screens, lid, appearance, load, free memory and disk |
