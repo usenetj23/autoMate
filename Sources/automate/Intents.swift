@@ -290,7 +290,7 @@ struct GetIntermezzoWorkZoneIntent: AppIntent {
 @available(macOS 14.0, *)
 struct GetEngfProtectionIntent: AppIntent {
     static let title: LocalizedStringResource = "Czy eNGF chroni"
-    static let description = IntentDescription("Zwraca Tak, gdy filtr eNGF działa i nie jest wstrzymany. Wymaga włączenia engfctl w eNGF (Ustawienia, Data).", categoryName: "autoMate")
+    static let description = IntentDescription("Zwraca Tak, gdy filtr eNGF działa, nie jest wstrzymany i stosuje aktualne reguły. Wymaga włączenia engfctl w eNGF (Ustawienia, Prywatność i dane).", categoryName: "autoMate")
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> { .result(value: try await Intents.bool("engf.active")) }
 }
 

@@ -40,7 +40,7 @@ Choose what to react to and what to do. The shortcut receives the name of the ev
 
 | | |
 |---|---|
-| **Work** | calendar events, reminders and the clipboard (both in the 0.1.11 test release), apps, window titles, keyboard shortcuts, mouse buttons, Focus |
+| **Work** | calendar events, reminders and the clipboard (both in the 0.1.12 test release), apps, window titles, keyboard shortcuts, mouse buttons, Focus |
 | **Network** | VPN, Wi-Fi, LAN, internet connection |
 | **Devices** | Bluetooth, Bluetooth in range, USB, disks, displays, audio output |
 | **This Mac** | power and battery, sleep, screen lock, login, user switching, Spaces and screens, lid, appearance, load, free memory and disk |
@@ -70,7 +70,9 @@ A trigger can run a shortcut, show a notification, read a text aloud on the outp
 
 eNGF is a firewall for the Mac by the same author. autoMate can react when protection or Lockdown turns on or off, the profile changes or a new finding appears, and it can turn Lockdown on or off, resume protection, set the mode to ask or deny, and switch the profile.
 
-In eNGF, open **Settings, Data** and allow `engfctl` to read. Commands also need the permission to change protection and settings that are not locked, except turning Lockdown on, which always works. autoMate cannot pause protection, allow everything or change rules.
+In eNGF, open **Settings, Privacy & Data** and allow `engfctl` to read. Commands also need the permission to change protection and settings that are not locked, except turning Lockdown on, which always works. autoMate cannot pause protection, allow everything or change rules.
+
+Since eNGF 0.6 a command that loosens protection (Lockdown off, another profile, a less strict mode) opens a question in eNGF and happens only when you press Allow there within a minute. So do not rely on such a trigger while you are away. You can turn the question off in eNGF.
 
 ## Menu bar
 
@@ -125,7 +127,7 @@ The licence does not cover the name autoMate or its icon. Give a changed version
 
 - **Ponad 30 rodzajów wyzwalaczy**: kalendarz, VPN, Wi-Fi, urządzenia, bateria, czas, miejsce, wiadomości i inne.
 - **Reguły plikowe z cofaniem i podglądem**: sortowanie, zmiana nazw, tagi, rozpakowywanie, import reguł z Hazela.
-- **Współpraca z Intermezzo i eNGF**: reakcja na ich stan i wysyłanie poleceń. W eNGF włącz dostęp dla `engfctl` (Ustawienia, Data).
+- **Współpraca z Intermezzo i eNGF**: reakcja na ich stan i wysyłanie poleceń. W eNGF włącz dostęp dla `engfctl` (Ustawienia, Prywatność i dane). Od eNGF 0.6 polecenia, które osłabiają ochronę, czekają tam na Twoją zgodę.
 - **Prywatność**: bez konta, statystyk i własnego serwera. Z internetem łączą się tylko funkcje, które sam ustawisz.
 
 - **Opisy w aplikacji**: przy każdej opcji jest ikona **i** z opisem, co opcja robi i jak ją ustawić.

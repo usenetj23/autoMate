@@ -31,6 +31,15 @@ import Testing
         #expect(!status.isActive)
     }
 
+    /// eNGF od 0.6 mówi, czy filtr stosuje reguły, które pokazuje; starsze tego nie podaje.
+    @Test func rulesNotInForceAreNoProtection() throws {
+        for (extra, isActive) in [(#""rulesInForce":true,"rulesProblem":"""#, true), (#""rulesInForce":false,"rulesProblem":"x""#, false)] {
+            let answer = json.dropLast() + "," + extra + "}"
+            #expect(try JSONDecoder().decode(EngfStatus.self, from: Data(answer.utf8)).isActive == isActive)
+        }
+        #expect(try JSONDecoder().decode(EngfStatus.self, from: Data(json.utf8)).isActive)
+    }
+
     @Test func noAnswerLeavesOnlyRunning() throws {
         let refused = try tool("exit 69"), garbage = try tool("echo nie-json"), slow = try tool("exec sleep 30")
         defer { for path in [refused, garbage, slow] { try? FileManager.default.removeItem(atPath: path) } }

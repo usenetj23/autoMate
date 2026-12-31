@@ -144,7 +144,8 @@ public struct ActionBridge: ActionRunning, ActionExecuting {
             guard let arguments = EngfCommand.arguments(for: command) else {
                 throw BridgeError(message: L("nieznane polecenie eNGF „\(command)”"))
             }
-            return ProcessRequest(executable: EngfCommand.executable, arguments: arguments, timeout: timeout)
+            // Polecenie, które osłabia ochronę, czeka na odpowiedź w oknie eNGF. Przerwane wcześniej liczy się tam jako odmowa.
+            return ProcessRequest(executable: EngfCommand.executable, arguments: arguments, timeout: max(timeout, EngfCommand.answerLimit))
         case .speak(let text, let voice, let deviceUID):
             guard let prepared = SpeechText.prepare(text) else { throw BridgeError(message: L("brak tekstu do przeczytania")) }
             var arguments: [String] = []

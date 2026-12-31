@@ -33,6 +33,8 @@ struct IntermezzoActionTests {
         await bridge().run(.engf(command: "profile/Dom i praca"), forRule: "r")
         #expect(process.requests.first?.executable == EngfCommand.executable)
         #expect(process.requests.first?.arguments == ["profile", "use", "Dom i praca"])
+        // eNGF pyta człowieka do 90 s; przerwanie wcześniej liczy jako odmowę i wydłuża przerwę przed następnym pytaniem.
+        #expect((process.requests.first?.timeout ?? .zero) > .seconds(90))
         await bridge().run(.engf(command: "pause/1h"), forRule: "r")
         #expect(process.requests.count == 1 && failures.items.count == 1)
     }

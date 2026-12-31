@@ -22,10 +22,12 @@ public struct EngfStatus: Equatable, Sendable, Decodable {
     /// Pusty, gdy eNGF ukrywa treść (blokada ustawień).
     public var profile: String
     public var findings: Int
+    /// Od eNGF 0.6: czy filtr stosuje reguły, które eNGF pokazuje. Starsze wersje tego nie podają.
+    public var rulesInForce: Bool?
 
     private static let activeText = "Filter active"
-    /// Filtr działa i nie jest wstrzymany.
-    public var isActive: Bool { filter == Self.activeText && !paused }
+    /// Filtr działa, nie jest wstrzymany i stosuje aktualne reguły.
+    public var isActive: Bool { filter == Self.activeText && !paused && rulesInForce != false }
 
     /// Bez odpowiedzi eNGF istnieje tylko `engf.running`: brak klucza niczego nie odpala, więc zamknięcie okna eNGF
     /// nie udaje wyłączenia ochrony (filtr działa dalej bez aplikacji).
@@ -41,7 +43,7 @@ public struct EngfStatus: Equatable, Sendable, Decodable {
     }
 }
 
-/// Stan eNGF czytany jego programem `engfctl` (wymaga włączenia w eNGF: Ustawienia, Data). Tylko odczyt, tylko na tym Macu.
+/// Stan eNGF czytany jego programem `engfctl` (wymaga włączenia w eNGF: Ustawienia, Prywatność i dane). Tylko odczyt, tylko na tym Macu.
 /// eNGF nie wysyła powiadomień o zmianie stanu, więc odczyt jest co `interval`, a działa tylko, gdy istnieje taki wyzwalacz.
 public final class SystemEngfProvider: SystemStateProviding, @unchecked Sendable {
     private let executable: String

@@ -2,12 +2,14 @@ import Foundation
 
 /// Polecenie dla eNGF (zapora, `io.github.usenetj23.engf.app`), wykonywane jego programem `engfctl`. Dopuszczona jest tylko
 /// stała lista: plik wyzwalaczy nie może wyłączyć filtra, wstrzymać ochrony ani zmienić reguł. O tym, co z tej listy wolno,
-/// decyduje i tak samo eNGF (Ustawienia, Data: dostęp dla `engfctl`); blokada ruchu (`lockdown/on`) działa zawsze.
+/// decyduje i tak samo eNGF (Ustawienia, Prywatność i dane: dostęp dla `engfctl`); blokada ruchu (`lockdown/on`) działa zawsze.
 public enum EngfCommand {
     /// eNGF filtruje tylko z `/Applications`, więc to jedyne miejsce, z którego uruchamiamy jego program.
     public static let executable = "/Applications/eNGF.app/Contents/Resources/engfctl"
     public static let profilePrefix = "profile/"
     private static let maxProfileLength = 100
+    /// `engfctl` czeka na odpowiedź człowieka w eNGF do 90 s i sam kończy; ten limit jest tylko na wypadek zawieszenia.
+    public static let answerLimit: Duration = .seconds(100)
 
     public struct Entry: Sendable, Equatable {
         public let path: String
